@@ -1,7 +1,17 @@
 [build]
   publish = "dist"
-  command = "npm run build"
+  command = "npm ci --include=dev && npm run build"
   functions = "netlify/functions"
+
+[build.environment]
+  NPM_CONFIG_OMIT = ""
+  NPM_FLAGS = "--include=dev"
+
+# Prevent redirecting actual files and directories
+[[redirects]]
+  from = "/assets/*"
+  to = "/assets/:splat"
+  status = 200
 
 # SPA routing - redirect all non-matching routes to index.html
 [[redirects]]
@@ -9,12 +19,6 @@
   to = "/index.html"
   status = 200
   force = false
-
-# Prevent redirecting actual files and directories
-[[redirects]]
-  from = "/assets/*"
-  to = "/assets/:splat"
-  status = 200
 
 # Cache headers for assets
 [[headers]]
