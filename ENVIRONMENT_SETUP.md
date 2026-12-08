@@ -1,5 +1,21 @@
 # Environment Variables Setup Guide
 
+## Node.js Toolchain
+
+Use Node.js 22.12 or newer. Node 25.2.1 is supported. The project does not require an old Node runtime.
+
+On Windows, if the global `npm` command points to a broken AppData installation, install dependencies with:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/install-all.ps1
+```
+
+Build all frontends without relying on the global npm launcher:
+
+```powershell
+node scripts/build-all.mjs
+```
+
 ## Required Environment Variables
 
 ### Nightowl (Customer App)
@@ -53,10 +69,9 @@ SECRET_KEY=your_secret_key_for_jwt
 - catalogStore.js (API URLs)
 - CustomerNotificationPanel.jsx (API URLs)
 - NotificationCenter.jsx (API URLs)
-- LiveDeliveryMap.jsx (Google Maps API)
-- LiveOrderTrackingPanel.jsx (Google Maps API)
+- LiveDeliveryMap.jsx (Leaflet/OpenStreetMap)
+- LiveOrderTrackingPanel.jsx (Leaflet/OpenStreetMap)
 - chatbotBrain.js (API URLs)
-- googleMaps.js (Google Maps API)
 - jhyaapAuthAPI.js (API URLs)
 - sessionManager.js (API URLs)
 
@@ -64,11 +79,10 @@ SECRET_KEY=your_secret_key_for_jwt
 - backendAPI.js (API URLs)
 - AdminOrdersPage.jsx (API URLs)
 - catalogStore.js (API URLs)
-- LiveDeliveryMap.jsx (Google Maps API)
-- LiveOrderTrackingPanel.jsx (Google Maps API)
+- LiveDeliveryMap.jsx (Leaflet/OpenStreetMap)
+- LiveOrderTrackingPanel.jsx (Leaflet/OpenStreetMap)
 - AuthContext.jsx (API URLs)
 - chatbotBrain.js (API URLs)
-- googleMaps.js (Google Maps API)
 - sessionManager.js (API URLs)
 - AdminDashboardPage.jsx (API URLs)
 - AdminDeliveryFeesPage.jsx (API URLs)
@@ -91,8 +105,8 @@ SECRET_KEY=your_secret_key_for_jwt
 ## Next Steps
 
 1. **Create .env files** for each application with proper values
-2. **Get Google Maps API Key** from Google Cloud Console
-3. **Set up Supabase project** and get credentials
-4. **Run Supabase migrations** using the migration guide
+2. **Set up Supabase project** and get credentials
+3. **Run Supabase migrations** using the migration guide
+4. **Configure managed PostgreSQL, Redis, and SMS delivery for production**
 5. **Start backend server** on port 8001
 6. **Test all three applications** with proper environment configuration
