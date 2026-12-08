@@ -8,6 +8,11 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
+      workbox: {
+        // The storefront service worker must never hijack the admin or rider SPAs,
+        // otherwise navigating to /admin or /rider shows the cached storefront shell.
+        navigateFallbackDenylist: [/^\/admin/, /^\/rider/, /^\/station/],
+      },
       includeAssets: ['favicon.svg', 'logo-64.png', 'logo-128.png', 'logo-192.png', 'logo-256.png', 'logo-512.png'],
       manifest: {
         name: 'Jhyaap Station - Night Liquor Delivery',

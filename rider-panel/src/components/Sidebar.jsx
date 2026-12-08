@@ -38,14 +38,7 @@ export default function Sidebar() {
     <aside className="hidden lg:flex fixed inset-y-0 left-0 z-40 w-64 flex-col border-r bg-white">
       {/* Brand */}
       <div className="flex items-center gap-3 border-b px-5 py-5">
-        <svg viewBox="0 0 64 64" width={40} height={40} className="shrink-0" role="img" aria-label="Jhyaap Station">
-          <circle cx="32" cy="32" r="30.5" fill="#0A0A0A" stroke="#C9A84C" strokeWidth="2" />
-          <rect x="22" y="19" width="11" height="29" rx="2.5" fill="none" stroke="#F5F0E8" strokeWidth="2" />
-          <path d="M25 19v-6.5h5V19" fill="none" stroke="#F5F0E8" strokeWidth="2" strokeLinejoin="round" />
-          <path d="M22.5 27h10" stroke="#F5F0E8" strokeWidth="1.6" />
-          <path d="M39 22h11v6.5a5.5 5.5 0 0 1-11 0z" fill="none" stroke="#C9A84C" strokeWidth="2" strokeLinejoin="round" />
-          <path d="M44.5 34v11M40.5 45h8" fill="none" stroke="#C9A84C" strokeWidth="2" strokeLinecap="round" />
-        </svg>
+        <img src="/logo-256.png" alt="Jhyaap Station" width={40} height={40} className="shrink-0 rounded-full" />
         <div>
           <p className="text-base font-extrabold tracking-tight text-[#1a1512]">Jhyaap Station</p>
           <p className="text-[11px] font-medium text-[#C9A84C]">Rider Panel</p>
