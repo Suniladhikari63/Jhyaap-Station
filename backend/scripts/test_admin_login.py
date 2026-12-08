@@ -25,7 +25,7 @@ def test_admin_login():
         print('No admin user found')
         return
     
-    admin_id, email, password_hash, name, is_active, created_at, updated_at = admin
+    admin_id, email, password_hash, name, role, is_active, created_at, updated_at = admin
     print(f'Admin user found:')
     print(f'  Email: {email}')
     print(f'  Name: {name}')
