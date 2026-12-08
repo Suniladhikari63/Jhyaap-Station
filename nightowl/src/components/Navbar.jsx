@@ -234,7 +234,7 @@ export default function Navbar() {
           >
             <BrandLogo
               size="md"
-              className="h-[50px] w-[50px] border-[#C9A84C]/80 p-1 shadow-[0_0_0_2px_rgba(201,168,76,0.18),0_2px_10px_rgba(0,0,0,0.35)] md:h-[68px] md:w-[68px]"
+              className="h-[50px] w-[50px] drop-shadow-[0_2px_10px_rgba(0,0,0,0.45)] md:h-[68px] md:w-[68px]"
             />
             <span
               aria-hidden="true"
