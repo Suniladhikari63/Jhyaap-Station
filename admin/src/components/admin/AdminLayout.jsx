@@ -99,8 +99,8 @@ export default function AdminLayout({ children }) {
                   isLight 
                     ? 'text-gray-900 from-gray-900 to-gray-700' 
                     : 'text-white from-white to-white/80'
-                }`}>Admin Panel</p>
-                <p className="text-xs text-[#C9A84C] font-medium tracking-wide animate-pulse-slow">Jhyaap Station</p>
+                }`}>Jhyaap Station</p>
+                <p className="text-xs text-[#C9A84C] font-medium tracking-wide animate-pulse-slow">Admin Panel</p>
               </div>
             </div>
           </div>
@@ -208,8 +208,8 @@ export default function AdminLayout({ children }) {
                       isLight 
                         ? 'text-gray-900 from-gray-900 to-gray-700' 
                         : 'text-white from-white to-white/80'
-                    }`}>Admin Panel</p>
-                    <p className="text-[9px] text-[#C9A84C] font-medium tracking-wide animate-pulse-slow">Jhyaap Station</p>
+                    }`}>Jhyaap Station</p>
+                    <p className="text-[9px] text-[#C9A84C] font-medium tracking-wide animate-pulse-slow">Admin Panel</p>
                   </div>
                 </div>
                 <button

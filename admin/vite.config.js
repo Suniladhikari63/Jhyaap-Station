@@ -3,6 +3,8 @@ import react from '@vitejs/plugin-react'
 import path from 'path'
 
 export default defineConfig({
+  // Served from /admin on the merged site, so assets must not point at the storefront's root
+  base: '/admin/',
   plugins: [react()],
   resolve: {
     alias: {

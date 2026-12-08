@@ -5,19 +5,23 @@
 [build.environment]
   NODE_VERSION = "20"
 
-# Admin panel is a separate SPA served under /admin
+# Admin panel is a separate SPA served under /admin.
+# Its router lives under /station/night-desk, so both prefixes must resolve to it.
 [[redirects]]
   from = "/admin/*"
   to = "/admin/index.html"
   status = 200
-  force = true
+
+[[redirects]]
+  from = "/station/night-desk/*"
+  to = "/admin/index.html"
+  status = 200
 
 # Rider panel is a separate SPA served under /rider
 [[redirects]]
   from = "/rider/*"
   to = "/rider/index.html"
   status = 200
-  force = true
 
 # Storefront SPA fallback
 [[redirects]]

@@ -29,10 +29,22 @@ export default function Login() {
   return (
     <div className="min-h-screen flex items-center justify-center px-4 bg-[#0F0B08]">
       <div className="w-full max-w-sm rider-card p-6">
-        <header className="mb-6">
-          <h1 className="text-2xl font-bold mb-1 tracking-tight">Jhyaap Rider</h1>
-          <p className="text-sm text-gray-400">Late-night delivery, made easy</p>
+        <header className="mb-6 flex items-center gap-3">
+          <svg viewBox="0 0 64 64" width={44} height={44} className="shrink-0" role="img" aria-label="Jhyaap Station">
+            <circle cx="32" cy="32" r="30.5" fill="#0A0A0A" stroke="#C9A84C" strokeWidth="2" />
+            <rect x="22" y="19" width="11" height="29" rx="2.5" fill="none" stroke="#F5F0E8" strokeWidth="2" />
+            <path d="M25 19v-6.5h5V19" fill="none" stroke="#F5F0E8" strokeWidth="2" strokeLinejoin="round" />
+            <path d="M22.5 27h10" stroke="#F5F0E8" strokeWidth="1.6" />
+            <path d="M39 22h11v6.5a5.5 5.5 0 0 1-11 0z" fill="none" stroke="#C9A84C" strokeWidth="2" strokeLinejoin="round" />
+            <path d="M44.5 34v11M40.5 45h8" fill="none" stroke="#C9A84C" strokeWidth="2" strokeLinecap="round" />
+          </svg>
+          <div>
+            <h1 className="text-xl font-bold tracking-tight">Jhyaap Station</h1>
+            <p className="text-xs font-medium text-[#C9A84C]">Rider Panel</p>
+          </div>
         </header>
+
+        <p className="mb-6 text-sm text-gray-400">Late-night delivery, made easy</p>
 
         {error && (
           <div className="bg-red-900/30 border border-red-700 text-red-300 text-sm rounded-md p-3 mb-4">

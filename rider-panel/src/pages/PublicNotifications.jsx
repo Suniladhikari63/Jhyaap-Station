@@ -52,6 +52,20 @@ export default function PublicNotifications() {
     <div className="min-h-screen bg-[#0F0B08] pb-20">
       {/* Header */}
       <div className="rider-card p-4 mb-4">
+        <div className="mb-4 flex items-center gap-2.5">
+          <svg viewBox="0 0 64 64" width={32} height={32} className="shrink-0" role="img" aria-label="Jhyaap Station">
+            <circle cx="32" cy="32" r="30.5" fill="#0A0A0A" stroke="#C9A84C" strokeWidth="2" />
+            <rect x="22" y="19" width="11" height="29" rx="2.5" fill="none" stroke="#F5F0E8" strokeWidth="2" />
+            <path d="M25 19v-6.5h5V19" fill="none" stroke="#F5F0E8" strokeWidth="2" strokeLinejoin="round" />
+            <path d="M22.5 27h10" stroke="#F5F0E8" strokeWidth="1.6" />
+            <path d="M39 22h11v6.5a5.5 5.5 0 0 1-11 0z" fill="none" stroke="#C9A84C" strokeWidth="2" strokeLinejoin="round" />
+            <path d="M44.5 34v11M40.5 45h8" fill="none" stroke="#C9A84C" strokeWidth="2" strokeLinecap="round" />
+          </svg>
+          <div>
+            <p className="text-sm font-bold tracking-tight text-white">Jhyaap Station</p>
+            <p className="text-[11px] font-medium text-[#C9A84C]">Rider Panel</p>
+          </div>
+        </div>
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-xl font-bold mb-1 tracking-tight">Live Order Feed</h1>

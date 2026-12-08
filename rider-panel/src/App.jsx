@@ -50,7 +50,7 @@ export default function App() {
 
   return (
     <ThemeProvider>
-      <BrowserRouter>
+      <BrowserRouter basename="/rider">
         <Routes>
           {/* Public route - live notifications without login */}
           <Route path="/" element={<PublicNotifications />} />

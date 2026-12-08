@@ -1,6 +1,7 @@
 ﻿import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Lock, Mail, Eye, EyeOff, Bike } from 'lucide-react';
+import { Lock, Mail, Eye, EyeOff } from 'lucide-react';
+import { BrandMark } from '@/components/BrandLogo';
 import { useAuth } from '@/contexts/AuthContext';
 import { useThemeStore } from '@/store/themeStore';
 import { ADMIN_BASE_PATH } from '@/lib/adminRoutes';
@@ -68,8 +69,8 @@ export default function AdminLogin() {
       } rounded-2xl border p-8 shadow-2xl`}>
         {/* Logo */}
         <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-gradient-to-br from-[#C9A84C] to-[#A68B3D] mb-4">
-            <Bike className="h-8 w-8 text-white" />
+          <div className="inline-flex items-center justify-center mb-4">
+            <BrandMark px={72} />
           </div>
           <h1 className={`text-2xl font-bold ${isLight ? 'text-gray-900' : 'text-white'}`}>
             Jhyaap Station

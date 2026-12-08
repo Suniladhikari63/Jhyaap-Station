@@ -227,11 +227,20 @@ export default function Navbar() {
       >
         <div className="max-w-[1248px] mx-auto px-[10px] md:px-[48px] lg:px-[64px] flex items-center justify-between gap-3 md:gap-6 h-full w-full box-border">
           {/* LOGO */}
-          <button 
+          <button
             onClick={() => { setPage('home'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
-            className="shrink-0 flex items-center"
+            className="shrink-0 flex items-center gap-2 md:gap-2.5"
+            aria-label={`${STORE_INFO.name} - home`}
           >
-            <BrandLogo size="md" className="h-[42px] w-[42px] md:h-[72px] md:w-[72px] shadow-[0_0_14px_rgba(245,166,35,0.24)]" />
+            <BrandLogo size="md" className="h-9 w-9 md:h-12 md:w-12" />
+            <span className="flex flex-col items-start leading-none text-left">
+              <span className={`font-serif text-[13px] font-bold tracking-tight sm:text-[16px] md:text-[21px] ${isLight ? 'text-gray-900' : 'text-white'}`}>
+                Jhyaap Station
+              </span>
+              <span className="mt-1 text-[6px] font-semibold uppercase tracking-[0.16em] text-[#C9A84C] sm:text-[7px] md:text-[9px]">
+                Liquor delivery &middot; Kathmandu
+              </span>
+            </span>
           </button>
 
           {/* Search Input - Center */}

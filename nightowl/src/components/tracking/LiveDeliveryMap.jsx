@@ -74,12 +74,16 @@ const CircleMarker = ({ center, radius, pathOptions, children }) => {
 // Component to handle auto-fitting the map to the bounds of all markers
 function MapBoundsFit({ store, destination, rider, showAllAreas }) {
   const map = useMap();
+  const fittedKey = useRef('');
 
+  // Fit the camera once per delivery route. Re-fitting on every GPS tick used to
+  // yank the map back and forth while the rider animated, which made tracking
+  // look broken instead of like a rider moving along the road.
   useEffect(() => {
+    const key = `${store.lat},${store.lng}|${destination.lat},${destination.lng}|${showAllAreas}`;
+    if (fittedKey.current === key) return;
+
     const bounds = L.latLngBounds([store.lat, store.lng], [destination.lat, destination.lng]);
-    if (rider) {
-      bounds.extend([rider.lat, rider.lng]);
-    }
 
     // If showAllAreas is true, extend the camera view to ensure the entire valley (all 3 cities) is visible on screen
     if (showAllAreas) {
@@ -90,7 +94,17 @@ function MapBoundsFit({ store, destination, rider, showAllAreas }) {
 
     // Pad the bounds slightly so markers aren't touching the edge
     map.fitBounds(bounds, { padding: [30, 30], maxZoom: showAllAreas ? 13 : 15 });
-  }, [map, store, destination, rider?.lat, rider?.lng, showAllAreas]);
+    fittedKey.current = key;
+  }, [map, store.lat, store.lng, destination.lat, destination.lng, showAllAreas]);
+
+  // Keep the rider on screen, but only pan when it actually leaves the view
+  useEffect(() => {
+    if (!rider) return;
+    const point = L.latLng(rider.lat, rider.lng);
+    if (!map.getBounds().pad(-0.12).contains(point)) {
+      map.panTo(point, { animate: true, duration: 0.8 });
+    }
+  }, [map, rider?.lat, rider?.lng]);
 
   return null;
 }
