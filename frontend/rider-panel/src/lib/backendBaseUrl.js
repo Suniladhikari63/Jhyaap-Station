@@ -1,4 +1,4 @@
-const configuredBackendUrl = import.meta.env.VITE_BACKEND_API_URL;
+const configuredBackendUrl = import.meta.env.VITE_BACKEND_API_URL || import.meta.env.VITE_API_BASE_URL;
 
 if (import.meta.env.PROD && !configuredBackendUrl) {
   throw new Error('Set VITE_BACKEND_API_URL when building the Rider app.');

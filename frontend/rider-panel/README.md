@@ -113,7 +113,7 @@ Create a `.env` file in the project root (copy from `.env.example`):
 ```env
 VITE_SUPABASE_URL=https://YOUR_PROJECT_ID.supabase.co
 VITE_SUPABASE_ANON_KEY=your_anon_key_here
-VITE_BACKEND_API_URL=http://localhost:8000
+VITE_BACKEND_API_URL=http://127.0.0.1:8001
 ```
 
 ## Database Schema
