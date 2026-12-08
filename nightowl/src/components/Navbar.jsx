@@ -227,30 +227,33 @@ export default function Navbar() {
       >
         <div className="max-w-[1248px] mx-auto px-[10px] md:px-[48px] lg:px-[64px] flex items-center justify-between gap-3 md:gap-6 h-full w-full box-border">
           {/* LOGO */}
-          <button
+          <button 
             onClick={() => { setPage('home'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
-            className="shrink-0 flex items-center gap-2 md:gap-2.5"
-            aria-label={`${STORE_INFO.name} - home`}
+            className="flex shrink-0 items-center gap-2 rounded-lg py-1 pr-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C9A84C]"
+            aria-label="Jhyaap Station home"
           >
-            <BrandLogo size="md" className="h-9 w-9 md:h-12 md:w-12" />
-            <span className="flex flex-col items-start leading-none text-left">
-              <span className={`font-serif text-[13px] font-bold tracking-tight sm:text-[16px] md:text-[21px] ${isLight ? 'text-gray-900' : 'text-white'}`}>
-                Jhyaap Station
-              </span>
-              <span className="mt-1 text-[6px] font-semibold uppercase tracking-[0.16em] text-[#C9A84C] sm:text-[7px] md:text-[9px]">
-                Liquor delivery &middot; Kathmandu
-              </span>
+            <BrandLogo
+              size="md"
+              className="h-[50px] w-[50px] border-[#C9A84C]/80 p-1 shadow-[0_0_0_2px_rgba(201,168,76,0.18),0_2px_10px_rgba(0,0,0,0.35)] md:h-[68px] md:w-[68px]"
+            />
+            <span
+              aria-hidden="true"
+              className={`whitespace-nowrap text-[12px] font-extrabold leading-none tracking-tight md:text-[15px] ${
+                isLight ? 'text-[#1C1410]' : 'text-white'
+              }`}
+            >
+              Jhyaap Station
             </span>
           </button>
 
           {/* Search Input - Center */}
-          <div className="flex flex-1 justify-center px-2">
+          <div className="flex min-w-0 flex-1 justify-center px-1 md:px-2">
             <div className="relative w-full max-w-md">
               <Search className={`absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 ${isLight ? 'text-gray-400' : 'text-[#888888]'}`} />
               <input
                 type="text"
-                placeholder="Search products..."
-                className={`w-full pl-10 pr-4 py-2 rounded-full border text-sm transition-all ${
+                placeholder="Search"
+                className={`w-full rounded-full border py-2 pl-9 pr-2 text-xs transition-all md:pl-10 md:pr-4 md:text-sm ${
                   isLight 
                     ? 'bg-gray-100 border-gray-200 text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-[#C9A84C]/50 focus:border-[#C9A84C]' 
                     : 'bg-white/5 border-white/10 text-white placeholder:text-[#888888] focus:outline-none focus:ring-2 focus:ring-[#C9A84C]/50 focus:border-[#C9A84C]'

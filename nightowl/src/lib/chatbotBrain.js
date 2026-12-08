@@ -53,12 +53,12 @@ export async function getChatbotReply(message, context) {
   const text = message.toLowerCase().trim();
   const greeting = context.userName ? context.userName.split(' ')[0] : 'there';
 
-    if (!text) {
-      return `Hey ${greeting}! I'm the Jhyaap Station help desk — ask about our location, orders, delivery, loyalty points, or product picks.`;
+  if (!text) {
+    return `Namaste ${greeting}! I can help with store details, orders, delivery, loyalty points, or product questions.`;
   }
 
   if (matchAny(text, ['hi', 'hello', 'hey', 'namaste', 'help'])) {
-    return `Namaste ${greeting}! 👋 I'm your Jhyaap Station assistant.\n\nI can help with:\n• Store location & Google Maps\n• Live order tracking\n• Delivery areas & timing\n• Loyalty points & promo codes\n• Instagram & Facebook\n• Product recommendations\n\nWhat do you need?`;
+    return `Namaste ${greeting}! I can help with:\n\n• Store location and directions\n• Order tracking\n• Delivery areas and timing\n• Loyalty points and promo codes\n• Social media links\n• Product recommendations\n\nWhat would you like to know?`;
   }
 
   if (matchAny(text, ['location', 'address', 'where are you', 'store', 'map', 'google map', 'find you', 'directions', 'kaha', 'kaha cha', 'kaha ho', 'jhyaap station', 'about store', 'store info', 'shop location', 'liquor store'])) {
@@ -68,7 +68,7 @@ export async function getChatbotReply(message, context) {
   if (matchAny(text, ['instagram', 'insta', 'facebook', 'social', 'follow'])) {
     return {
       type: 'social',
-      text: `Follow **${STORE_INFO.name}** on social media:\n\n• Instagram: ${STORE_INFO.instagram}\n• Facebook: ${STORE_INFO.facebook}\n\n📍 Store location: ${STORE_INFO.googleMapsUrl}`,
+      text: `Follow **${STORE_INFO.name}** on Instagram or Facebook using the links below.`,
       social: {
         instagram: STORE_INFO.instagram,
         facebook: STORE_INFO.facebook,
@@ -169,7 +169,7 @@ export async function getChatbotReply(message, context) {
   if (matchAny(text, ['contact', 'phone', 'call', 'whatsapp', 'human', 'agent', 'support', 'help'])) {
     return {
       type: 'contact',
-      text: `**Contact ${STORE_INFO.name}**\n\n📞 **Phone:** ${STORE_INFO.phone}\n📞 **Secondary:** ${STORE_INFO.phone2}\n📧 **Email:** ${STORE_INFO.email}\n💬 **WhatsApp:** ${STORE_INFO.whatsapp}\n\n📍 **Location:** ${STORE_INFO.googleMapsUrl}\n\nFor quick support, WhatsApp us directly!`,
+      text: `**Contact ${STORE_INFO.name}**\n\nCall or message us using the links below. You can also email us at ${STORE_INFO.email}.`,
       contact: {
         phone: STORE_INFO.phone,
         phone2: STORE_INFO.phone2,

@@ -1,5 +1,5 @@
 ﻿import { useState, useRef, useEffect } from 'react';
-import { MessageCircle, Send, X } from 'lucide-react';
+import { LifeBuoy, MessageCircle, Send, X } from 'lucide-react';
 import { useCatalogStore } from '@/store/catalogStore';
 import { useOrdersStore } from '@/store/ordersStore';
 import { useAuthStore } from '@/store/authStore';
@@ -13,7 +13,7 @@ const WELCOME = {
   id: 'welcome',
   role: 'assistant',
   content:
-    "Namaste 🙏 Ask about delivery areas, opening hours, your order, or what's in stock. For anything urgent, tap WhatsApp below and a person will reply.",
+    'Namaste! Welcome to Jhyaap Station. I can help with orders, delivery, store details, or product questions. What can I help you find?',
   createdAt: new Date().toISOString(),
 };
 
@@ -81,49 +81,59 @@ export default function AiChatbot() {
   };
 
   return (
-    <div className="fixed bottom-[70px] right-2 z-[1004] flex flex-col items-end gap-2 md:bottom-24 md:right-4">
+    <div className="fixed bottom-[72px] right-3 z-[1004] flex flex-col items-end gap-3 md:bottom-6 md:right-6">
       {open && (
-        <div className={`flex h-[min(380px,calc(100vh-6rem))] w-[min(280px,calc(100vw-0.75rem))] max-w-[calc(100vw-0.75rem)] flex-col overflow-hidden rounded-xl border shadow-2xl backdrop-blur-xl ${
+        <section
+          id="store-support-panel"
+          aria-label="Jhyaap help desk"
+          className={`flex h-[min(34rem,calc(100dvh-9rem))] w-[min(360px,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-2xl border shadow-2xl ${
           isLight 
             ? 'bg-white border-gray-200' 
             : 'border-night-700 bg-night-900/98'
-        }`}>
-          <header className={`flex items-center justify-between border-b px-2 py-2 ${
+        }`}
+        >
+          <header className={`flex items-center justify-between border-b px-4 py-3 ${
             isLight ? 'border-gray-200 bg-gray-50' : 'border-white/10 bg-night-900'
           }`}>
-            <div>
-              <p className={`text-[11px] font-semibold ${isLight ? 'text-gray-900' : 'text-night-200'}`}>Jhyaap Station Help</p>
-              <p className={`flex items-center gap-0.5 text-[7px] text-green-500`}>
-                <span className="h-1 w-1 rounded-full bg-green-500" />
-                Online · orders &amp; tracking
-              </p>
+            <div className="flex items-center gap-3">
+              <span className={`flex h-10 w-10 items-center justify-center rounded-xl ${
+                isLight ? 'bg-[#C9A84C]/15 text-[#8a6410]' : 'bg-gold-primary/10 text-gold-primary'
+              }`}>
+                <LifeBuoy className="h-5 w-5" />
+              </span>
+              <div>
+                <p className={`text-sm font-semibold ${isLight ? 'text-gray-900' : 'text-night-100'}`}>Jhyaap Help Desk</p>
+                <p className={`mt-0.5 text-xs ${isLight ? 'text-gray-500' : 'text-night-400'}`}>
+                  Orders, delivery &amp; store information
+                </p>
+              </div>
             </div>
             <button
               onClick={() => setOpen(false)}
-              className={`rounded-lg p-1.5 transition-colors ${
+              className={`flex h-9 w-9 items-center justify-center rounded-full transition-colors ${
                 isLight 
                   ? 'text-gray-500 hover:bg-gray-100 hover:text-gray-900' 
                   : 'text-night-400 hover:bg-white/5 hover:text-white'
               }`}
-              aria-label="Close chat"
+              aria-label="Close help"
             >
-              <X className="h-3 w-3" />
+              <X className="h-4 w-4" />
             </button>
           </header>
 
-          <div ref={scrollRef} className={`flex-1 space-y-2 overflow-y-auto p-2 ${
+          <div ref={scrollRef} role="log" aria-live="polite" className={`min-w-0 flex-1 space-y-3 overflow-x-hidden overflow-y-auto p-4 ${
             isLight ? 'bg-gray-50' : 'bg-[#1C1410]/50'
           }`}>
             {messages.map((msg) => (
               <div
                 key={msg.id}
-                className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
+                className={`flex min-w-0 ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
               >
-                <div className={`max-w-[85%] flex flex-col gap-1 ${
+                <div className={`flex min-w-0 max-w-[85%] flex-col gap-1 ${
                   msg.role === 'user' ? 'items-end' : 'items-start'
                 }`}>
                   <div
-                    className={`rounded-xl px-2.5 py-2 text-[11px] leading-relaxed whitespace-pre-wrap ${
+                    className={`max-w-full break-words rounded-2xl px-3.5 py-3 text-[13px] leading-5 whitespace-pre-wrap ${
                       msg.role === 'user'
                         ? 'bg-gold-primary text-black font-medium'
                         : isLight 
@@ -140,7 +150,7 @@ export default function AiChatbot() {
                       <iframe
                         src={msg.data.location.mapsEmbedUrl}
                         width="100%"
-                        height="150"
+                        height="170"
                         style={{ border: 0 }}
                         allowFullScreen
                         loading="lazy"
@@ -301,10 +311,10 @@ export default function AiChatbot() {
             )}
           </div>
 
-          <div className={`border-t p-2 ${
+          <div className={`border-t p-4 ${
             isLight ? 'border-gray-200 bg-gray-50' : 'border-white/10 bg-night-900'
           }`}>
-            <div className="mb-1.5 flex flex-wrap gap-1">
+            <div className="mb-3 flex flex-wrap gap-2">
               {QUICK_PROMPTS.map((prompt) => (
                 <button
                   key={prompt}
@@ -315,7 +325,7 @@ export default function AiChatbot() {
                     }
                     sendMessage(prompt);
                   }}
-                  className={`rounded-full border px-2 py-0.5 text-[7px] transition-colors ${
+                  className={`rounded-full border px-3 py-1.5 text-[11px] font-medium transition-colors ${
                     isLight 
                       ? 'border-gray-200 bg-gray-100 text-gray-600 hover:border-[#C9A84C]/40 hover:text-[#C9A84C]' 
                       : 'border-white/10 bg-white/5 text-night-400 hover:border-gold-primary/40 hover:text-gold-primary'
@@ -325,12 +335,12 @@ export default function AiChatbot() {
                 </button>
               ))}
             </div>
-            <form onSubmit={handleSubmit} className="flex gap-1.5">
+            <form onSubmit={handleSubmit} className="flex gap-2">
               <input
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
-                placeholder="Ask anything..."
-                className={`input-field flex-1 py-1 text-[11px] ${
+                placeholder="Ask us a question…"
+                className={`input-field min-w-0 flex-1 px-3 py-2.5 text-sm ${
                   isLight 
                     ? 'bg-white border-gray-200 text-gray-900 placeholder:text-gray-400' 
                     : 'bg-night-800 border-white/10 text-white placeholder:text-night-400'
@@ -339,40 +349,41 @@ export default function AiChatbot() {
               <button
                 type="submit"
                 disabled={!input.trim() || typing}
-                className="btn-primary flex h-7 w-7 items-center justify-center p-0 disabled:opacity-50"
+                className="btn-primary flex h-11 w-11 shrink-0 items-center justify-center p-0 disabled:opacity-50"
                 aria-label="Send"
               >
-                <Send className="h-3 w-3" />
+                <Send className="h-4 w-4" />
               </button>
             </form>
             <a
               href={STORE_INFO.whatsapp}
               target="_blank"
               rel="noreferrer"
-              className={`mt-1.5 flex items-center justify-center gap-1 text-[8px] transition-colors ${
+              className={`mt-3 flex items-center justify-center gap-2 text-xs transition-colors ${
                 isLight ? 'text-gray-500 hover:text-green-600' : 'text-night-500 hover:text-green-500'
               }`}
             >
-              <MessageCircle className="h-2.5 w-2.5" />
-              Or chat on WhatsApp
+              <MessageCircle className="h-4 w-4" />
+              Prefer WhatsApp? Message our team
             </a>
           </div>
-        </div>
+        </section>
       )}
 
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className={`group flex h-11 w-11 items-center justify-center rounded-full border text-gold-primary shadow-[0_0_20px_rgba(245,166,35,0.22)] backdrop-blur-xl transition-all active:scale-95 md:h-14 md:w-14 ${
+        className={`group flex h-12 items-center gap-2 rounded-full border px-4 text-sm font-semibold text-gold-primary shadow-lg transition-all active:scale-95 ${
           isLight 
-            ? 'border-[#C9A84C] bg-gray-100 hover:border-[#C9A84C]/60' 
-            : 'border-gold-primary bg-[#1C1410] hover:border-gold-primary/60'
+            ? 'border-[#C9A84C]/40 bg-white hover:bg-[#C9A84C]/10'
+            : 'border-gold-primary/40 bg-night-900 hover:bg-night-800'
         }`}
-        aria-label="Open help chat"
+        aria-expanded={open}
+        aria-controls={open ? 'store-support-panel' : undefined}
+        aria-label={open ? 'Close Jhyaap help' : 'Open Jhyaap help'}
       >
-        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-gold-primary/10 text-gold-primary transition-all group-hover:bg-gold-primary group-hover:text-black md:h-10 md:w-10">
-          {open ? <X className="h-4 w-4" /> : <MessageCircle className="h-4 w-4" />}
-        </span>
+        {open ? <X className="h-4 w-4" /> : <MessageCircle className="h-4 w-4" />}
+        <span>{open ? 'Close' : 'Need help?'}</span>
       </button>
     </div>
   );
