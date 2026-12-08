@@ -1,0 +1,2 @@
+# Keep backend dependencies as the single source of truth.
+-r backend/requirements.txt
