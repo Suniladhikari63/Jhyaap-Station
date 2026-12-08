@@ -98,7 +98,7 @@ export default function AiChatbot() {
             isLight ? 'border-gray-200 bg-gray-50' : 'border-white/10 bg-night-900'
           }`}>
             <div>
-              <p className={`text-[11px] font-semibold ${isLight ? 'text-gray-900' : 'text-night-200'}`}>Help</p>
+              <p className={`text-[11px] font-semibold ${isLight ? 'text-gray-900' : 'text-night-200'}`}>Jhyaap Station Help Desk</p>
             </div>
             <button
               onClick={() => setOpen(false)}
