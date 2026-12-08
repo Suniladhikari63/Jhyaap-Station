@@ -252,8 +252,8 @@ export default function Navbar() {
               <Search className={`absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 ${isLight ? 'text-gray-400' : 'text-[#888888]'}`} />
               <input
                 type="text"
-                placeholder="Search products..."
-                className={`w-full pl-10 pr-4 py-2 rounded-full border text-sm transition-all ${
+                placeholder="Search"
+                className={`w-full rounded-full border py-2 pl-9 pr-2 text-xs transition-all md:pl-10 md:pr-4 md:text-sm ${
                   isLight 
                     ? 'bg-gray-100 border-gray-200 text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-[#C9A84C]/50 focus:border-[#C9A84C]' 
                     : 'bg-white/5 border-white/10 text-white placeholder:text-[#888888] focus:outline-none focus:ring-2 focus:ring-[#C9A84C]/50 focus:border-[#C9A84C]'
