@@ -110,19 +110,23 @@ export default function AdminOperationsPage({ module }) {
     expenses: [{ label: 'Revenue & reports', path: 'revenue', permission: 'reports:read' }],
   }[module] || [];
 
-  async function loadData() {
+  async function loadData({ refreshProducts = false } = {}) {
     setLoading(true);
     setError('');
     try {
       if (module === 'suppliers') {
-        const [supplierRows, poRows] = await Promise.all([getAdminSuppliers(), getAdminPurchaseOrders()]);
+        void fetchProducts(refreshProducts);
+        const [supplierRows, poRows] = await Promise.all([
+          getAdminSuppliers(),
+          getAdminPurchaseOrders(),
+        ]);
         setSuppliers(supplierRows);
         setPurchaseOrders(poRows);
         if (!purchaseOrderForm.supplier_id && supplierRows[0]) {
           setPurchaseOrderForm((current) => ({ ...current, supplier_id: supplierRows[0].id }));
         }
-        fetchProducts();
       } else if (module === 'pos') {
+        void fetchProducts(refreshProducts);
         const [sales, customerRows, orderRows] = await Promise.all([
           getAdminPosSales(),
           canReadCustomers ? getBackendCustomers() : Promise.resolve([]),
@@ -131,7 +135,6 @@ export default function AdminOperationsPage({ module }) {
         setPosSales(sales);
         setCustomers(customerRows);
         setOnlineOrders(orderRows);
-        fetchProducts();
       } else if (module === 'settlements') {
         const [codOrders, codSettlements] = await Promise.all([
           getAdminRiderCodOrders(),
@@ -561,7 +564,7 @@ export default function AdminOperationsPage({ module }) {
 
   const renderAudit = () => (
     <section className={`${panelClass} overflow-hidden`}>
-      <div className={`flex items-center justify-between border-b p-4 ${isLight ? 'border-gray-200' : 'border-white/10'}`}><h2 className={`font-semibold ${titleText}`}>Recent administrative activity</h2><button type="button" onClick={loadData} className={`inline-flex items-center gap-2 text-xs ${secondaryText}`}><RefreshCw size={14} /> Refresh</button></div>
+      <div className={`flex items-center justify-between border-b p-4 ${isLight ? 'border-gray-200' : 'border-white/10'}`}><h2 className={`font-semibold ${titleText}`}>Recent administrative activity</h2><button type="button" onClick={() => loadData({ refreshProducts: true })} className={`inline-flex items-center gap-2 text-xs ${secondaryText}`}><RefreshCw size={14} /> Refresh</button></div>
       {auditEntries.length ? auditEntries.map((entry) => (
         <article key={entry.id} className={`grid gap-2 border-b p-4 last:border-0 md:grid-cols-[170px_150px_minmax(0,1fr)] ${isLight ? 'border-gray-100' : 'border-white/[0.06]'}`}>
           <p className={`text-xs ${secondaryText}`}>{formatDate(entry.created_at)}</p>
@@ -580,7 +583,7 @@ export default function AdminOperationsPage({ module }) {
           <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#C9A84C]/15 text-[#C9A84C]"><TitleIcon size={20} /></span>
           <div><h1 className={`text-xl font-bold ${titleText}`}>{title[0]}</h1><p className={`mt-1 text-xs ${secondaryText}`}>{title[1]}</p></div>
         </div>
-        <button type="button" onClick={loadData} disabled={loading} className={`inline-flex h-10 items-center gap-2 rounded-lg border px-3 text-sm ${isLight ? 'border-gray-200 text-gray-700' : 'border-white/10 text-gray-300'}`}><RefreshCw size={15} className={loading ? 'animate-spin' : ''} />Refresh</button>
+        <button type="button" onClick={() => loadData({ refreshProducts: true })} disabled={loading} className={`inline-flex h-10 items-center gap-2 rounded-lg border px-3 text-sm ${isLight ? 'border-gray-200 text-gray-700' : 'border-white/10 text-gray-300'}`}><RefreshCw size={15} className={loading ? 'animate-spin' : ''} />Refresh</button>
       </header>
       <AdminWorkflowLinks items={workflowItems} />
       {error && <p role="alert" className="rounded-lg border border-red-500/20 bg-red-500/10 p-3 text-sm text-red-500">{error}</p>}

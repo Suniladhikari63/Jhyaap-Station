@@ -1,5 +1,5 @@
 ﻿import { useState, useMemo, useEffect } from 'react';
-import { Search, Plus, Edit2, Trash2, MapPin, Navigation, XCircle } from 'lucide-react';
+import { Search, Plus, Edit2, Trash2, MapPin, Navigation, XCircle, Loader2 } from 'lucide-react';
 import AdminBackButton from '@/components/admin/AdminBackButton';
 import { useThemeStore } from '@/store/themeStore';
 import DeliveryMap from '@/components/DeliveryMap';
@@ -36,6 +36,7 @@ export default function AdminRidersPage() {
         password: '',
         email: '',
         vehicleType: rider.vehicle_type || 'bike',
+        vehicleNumber: rider.vehicle_number || '',
         status: rider.status || 'active',
         createdAt: rider.created_at || '',
         earnings: rider.total_earnings || 0,
@@ -107,8 +108,13 @@ export default function AdminRidersPage() {
   };
 
   const handleSave = async () => {
-    if (!formData.riderName || !formData.phoneNumber || (!editingId && !formData.password)) {
-      showActionFeedback('Please fill in the rider name, phone number, and password.', 'error');
+    if (
+      !formData.riderName.trim()
+      || !formData.phoneNumber.trim()
+      || (!editingId && !formData.password)
+      || (!editingId && !formData.vehicleNumber.trim())
+    ) {
+      showActionFeedback('Please fill in the rider name, phone number, vehicle number, and password.', 'error');
       return;
     }
 
@@ -117,6 +123,7 @@ export default function AdminRidersPage() {
       if (editingId) {
         const saved = await updateBackendRider(editingId, {
           name: formData.riderName,
+          phone_number: formData.phoneNumber,
           vehicle_type: formData.vehicleType,
           vehicle_number: formData.vehicleNumber,
           status: formData.status,
@@ -168,12 +175,19 @@ export default function AdminRidersPage() {
     }
   };
   const handleDelete = async (id) => {
-    if (deletingRiderId || !window.confirm('Are you sure you want to delete this rider credential?')) return;
+    if (deletingRiderId || !window.confirm('Remove this rider login? If the rider has linked orders or financial history, the account will be deactivated instead so those records are kept.')) return;
     setDeletingRiderId(id);
     try {
-      await deleteBackendRider(id);
-      setRiders((prev) => prev.filter((rider) => rider.id !== id));
-      showActionFeedback('Rider deleted successfully.');
+      const result = await deleteBackendRider(id);
+      if (result.archived) {
+        setRiders((prev) => prev.map((rider) => (
+          rider.id === id ? { ...rider, status: 'inactive', isAvailable: false } : rider
+        )));
+        showActionFeedback('Rider account deactivated, not deleted. Linked history was retained; use Edit to reactivate it.');
+      } else {
+        setRiders((prev) => prev.filter((rider) => rider.id !== id));
+        showActionFeedback('Rider deleted successfully.');
+      }
     } catch (error) {
       showActionFeedback(error.message || 'Could not delete rider.', 'error');
     } finally {
@@ -324,8 +338,8 @@ export default function AdminRidersPage() {
                 <button type="button" onClick={() => openModal(rider)} className={`rounded-lg border p-2 ${isLight ? 'border-gray-200 text-gray-700 hover:bg-gray-50' : 'border-white/10 text-gray-200 hover:bg-white/5'}`} aria-label={`Edit ${rider.riderName}`}>
                   <Edit2 className="h-4 w-4" />
                 </button>
-                <button type="button" onClick={() => handleDelete(rider.id)} className="rounded-lg border border-red-500/20 p-2 text-red-400 hover:bg-red-500/10" aria-label={`Delete ${rider.riderName}`}>
-                  <Trash2 className="h-4 w-4" />
+                <button type="button" onClick={() => handleDelete(rider.id)} disabled={Boolean(deletingRiderId)} className="rounded-lg border border-red-500/20 p-2 text-red-400 hover:bg-red-500/10 disabled:cursor-not-allowed disabled:opacity-50" aria-label={deletingRiderId === rider.id ? `Removing ${rider.riderName}` : `Delete ${rider.riderName}`} title={deletingRiderId === rider.id ? 'Removing rider…' : 'Remove or deactivate rider'}>
+                  {deletingRiderId === rider.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
                 </button>
               </div>
             </article>
@@ -461,20 +475,27 @@ export default function AdminRidersPage() {
                           onClick={() => setSelectedRider(rider) || setShowMap(true)}
                           className="p-2 rounded hover:bg-[#C9A84C]/15 text-[#C9A84C] transition"
                           title="Track on Map"
+                          type="button"
                         >
                           <Navigation className="w-4 h-4" />
                         </button>
                         <button
                           onClick={() => openModal(rider)}
                           className="p-2 rounded hover:bg-[#C9A84C]/15 text-[#C9A84C] transition"
+                          aria-label={`Edit ${rider.riderName}`}
+                          type="button"
                         >
                           <Edit2 className="w-4 h-4" />
                         </button>
                         <button
                           onClick={() => handleDelete(rider.id)}
-                          className="p-2 rounded hover:bg-red-500/20 text-red-400 transition"
+                          className="p-2 rounded hover:bg-red-500/20 text-red-400 transition disabled:cursor-not-allowed disabled:opacity-50"
+                          aria-label={deletingRiderId === rider.id ? `Removing ${rider.riderName}` : `Delete ${rider.riderName}`}
+                          type="button"
+                          disabled={Boolean(deletingRiderId)}
+                          title={deletingRiderId === rider.id ? 'Removing rider…' : 'Remove or deactivate rider'}
                         >
-                          <Trash2 className="w-4 h-4" />
+                          {deletingRiderId === rider.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
                         </button>
                       </div>
                     </td>

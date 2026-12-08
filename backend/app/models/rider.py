@@ -38,6 +38,7 @@ class RiderCreate(BaseModel):
 
 class RiderUpdate(BaseModel):
     name: Optional[str] = None
+    phone_number: Optional[str] = None
     vehicle_type: Optional[str] = None
     vehicle_number: Optional[str] = None
     status: Optional[str] = None
@@ -47,6 +48,13 @@ class RiderUpdate(BaseModel):
     lat: Optional[float] = None
     lng: Optional[float] = None
     heading: Optional[float] = None
+
+    @field_validator("phone_number")
+    @classmethod
+    def validate_phone(cls, v: Optional[str]) -> Optional[str]:
+        if v is None:
+            return v
+        return normalize_nepal_phone(v)
 
     @field_validator("vehicle_number")
     @classmethod

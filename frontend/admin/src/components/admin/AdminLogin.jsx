@@ -1,6 +1,6 @@
 ﻿import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Lock, Mail, Eye, EyeOff, Bike } from 'lucide-react';
+import { Lock, Mail, Eye, EyeOff, Store } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useThemeStore } from '@/store/themeStore';
 import { ADMIN_BASE_PATH } from '@/lib/adminRoutes';
@@ -58,24 +58,24 @@ export default function AdminLogin() {
   };
 
   return (
-    <div className={`min-h-screen flex items-center justify-center p-4 ${
-      isLight ? 'bg-gray-50' : 'bg-night-950'
+    <div data-theme={isLight ? 'light' : 'dark'} className={`admin-login-screen flex min-h-screen items-center justify-center p-4 ${
+      isLight ? 'bg-gray-100' : 'bg-[#101216]'
     }`}>
       <div className={`w-full max-w-md ${
         isLight 
           ? 'bg-white border-gray-200' 
-          : 'bg-gray-800 border-gray-700'
-      } rounded-2xl border p-8 shadow-2xl`}>
+          : 'bg-[#1a1d22] border-[#343a42]'
+      } rounded-lg border p-8`}>
         {/* Logo */}
         <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-gradient-to-br from-[#C9A84C] to-[#A68B3D] mb-4">
-            <Bike className="h-8 w-8 text-white" />
+          <div className="mb-4 inline-flex h-12 w-12 items-center justify-center rounded-md bg-[#946919]">
+            <Store className="h-6 w-6 text-white" />
           </div>
           <h1 className={`text-2xl font-bold ${isLight ? 'text-gray-900' : 'text-white'}`}>
             Jhyaap Station
           </h1>
           <p className={`text-sm ${isLight ? 'text-gray-600' : 'text-gray-400'}`}>
-            Admin Login
+            Sign in to manage orders and inventory
           </p>
         </div>
 
@@ -101,7 +101,7 @@ export default function AdminLogin() {
                 type="email"
                 value={formData.email}
                 onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                placeholder="Enter your email"
+                placeholder="you@company.com"
                 className={`w-full pl-10 pr-4 py-3 rounded-lg border outline-none focus:border-[#C9A84C]/50 ${
                   isLight 
                     ? 'bg-white border-gray-300 text-gray-900 focus:bg-gray-50' 
@@ -153,7 +153,7 @@ export default function AdminLogin() {
           <button
             type="submit"
             disabled={loading}
-            className={`w-full py-3 rounded-lg font-semibold transition-colors border-none cursor-pointer ${
+            className={`w-full rounded-md py-3 font-semibold transition-colors border-none cursor-pointer ${
               loading 
                 ? 'bg-gray-400 cursor-not-allowed' 
                 : 'bg-[#C9A84C] text-[#0D0D0D] hover:bg-[#A68B3D]'

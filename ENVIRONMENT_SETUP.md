@@ -86,7 +86,6 @@ SECRET_KEY=your_secret_key_for_jwt
 - sessionManager.js (API URLs)
 - AdminDashboardPage.jsx (API URLs)
 - AdminDeliveryFeesPage.jsx (API URLs)
-- AdminDeliveryPage.jsx (API URLs)
 
 **Rider Panel:**
 - supabaseClient.js (Supabase credentials)

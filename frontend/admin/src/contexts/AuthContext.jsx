@@ -1,6 +1,6 @@
 import { createContext, useContext, useState, useEffect } from 'react';
 import { sessionManager } from '@/lib/sessionManager';
-import { BACKEND_API_URL as API_BASE } from '@/lib/backendBaseUrl';
+import { BACKEND_API_URL as API_BASE, fetchWithTimeout } from '@/lib/backendBaseUrl';
 
 const AuthContext = createContext(null);
 
@@ -48,7 +48,7 @@ export function AuthProvider({ children }) {
 
   const login = async (credentials) => {
     try {
-      const response = await fetch(`${API_BASE}/api/v1/auth/admin-login`, {
+      const response = await fetchWithTimeout(`${API_BASE}/api/v1/auth/admin-login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(credentials),
@@ -75,7 +75,9 @@ export function AuthProvider({ children }) {
       console.error('Login error:', error);
       return {
         success: false,
-        error: error.message?.includes('access token') ? error.message : 'Unable to connect to the backend.',
+        error: error.message?.includes('access token') || error.message?.includes('timed out')
+          ? error.message
+          : 'Unable to connect to the backend.',
       };
     }
   };

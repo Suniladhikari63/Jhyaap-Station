@@ -1,10 +1,10 @@
 import { clearAdminSession } from '@/lib/sessionManager';
 import { ADMIN_LOGIN_PATH } from '@/lib/adminRoutes';
-import { BACKEND_API_URL as API_BASE } from '@/lib/backendBaseUrl';
+import { BACKEND_API_URL as API_BASE, fetchWithTimeout } from '@/lib/backendBaseUrl';
 
 async function request(path, options = {}) {
   const adminToken = typeof window !== 'undefined' ? window.localStorage.getItem('nightowl_admin_token') : null;
-  const response = await fetch(API_BASE + path, {
+  const response = await fetchWithTimeout(API_BASE + path, {
     ...options,
     headers: { 'Content-Type': 'application/json', ...(adminToken ? { Authorization: 'Bearer ' + adminToken } : {}), ...(options.headers || {}) },
   });
@@ -33,11 +33,11 @@ export async function uploadPaymentScreenshot(file) {
   formData.append('file', file);
   
   const adminToken = typeof window !== 'undefined' ? window.localStorage.getItem('nightowl_admin_token') : null;
-  const response = await fetch(API_BASE + '/api/v1/uploads/payment-screenshot', {
+  const response = await fetchWithTimeout(API_BASE + '/api/v1/uploads/payment-screenshot', {
     method: 'POST',
     headers: adminToken ? { Authorization: 'Bearer ' + adminToken } : {},
     body: formData,
-  });
+  }, 60_000);
   
   const body = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(body.detail || body.message || 'Upload failed');
@@ -48,7 +48,7 @@ export async function getPaymentScreenshot(filename) {
   const path = filename.startsWith('http') ? new URL(filename).pathname : filename;
   const screenshotFilename = decodeURIComponent(path.split('/').filter(Boolean).at(-1) || '');
   const adminToken = typeof window !== 'undefined' ? window.localStorage.getItem('nightowl_admin_token') : null;
-  const response = await fetch(
+  const response = await fetchWithTimeout(
     `${API_BASE}/api/v1/uploads/payment-screenshot/${encodeURIComponent(screenshotFilename)}`,
     { headers: adminToken ? { Authorization: `Bearer ${adminToken}` } : {} },
   );
@@ -63,11 +63,11 @@ export async function uploadProductImage(file) {
   const formData = new FormData();
   formData.append('file', file);
   const adminToken = typeof window !== 'undefined' ? window.localStorage.getItem('nightowl_admin_token') : null;
-  const response = await fetch(API_BASE + '/api/v1/products/upload-image', {
+  const response = await fetchWithTimeout(API_BASE + '/api/v1/products/upload-image', {
     method: 'POST',
     headers: adminToken ? { Authorization: 'Bearer ' + adminToken } : {},
     body: formData,
-  });
+  }, 60_000);
   const body = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(body.detail || body.message || 'Image upload failed');
   if (!body.url) throw new Error('The backend did not return an image URL.');
@@ -115,6 +115,10 @@ export function createBackendOrder(order) {
 
 export function getBackendOrders() {
   return request('/api/v1/orders');
+}
+
+export function deleteBackendOrder(orderId) {
+  return request('/api/v1/orders/' + encodeURIComponent(orderId), { method: 'DELETE' });
 }
 
 export function updateBackendOrderStatus(orderId, status) {
@@ -179,6 +183,18 @@ export function getBackendRider(id) {
 
 export function getBackendCoupons() {
   return request('/api/v1/coupons');
+}
+
+export function createBackendCoupon(coupon) {
+  return request('/api/v1/coupons', { method: 'POST', body: JSON.stringify(coupon) });
+}
+
+export function updateBackendCoupon(id, coupon) {
+  return request('/api/v1/coupons/' + encodeURIComponent(id), { method: 'PUT', body: JSON.stringify(coupon) });
+}
+
+export function deleteBackendCoupon(id) {
+  return request('/api/v1/coupons/' + encodeURIComponent(id), { method: 'DELETE' });
 }
 
 export function getBackendCustomers() {

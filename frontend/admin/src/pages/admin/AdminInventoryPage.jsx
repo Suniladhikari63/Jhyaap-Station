@@ -17,6 +17,7 @@ const movementLabel = {
 export default function AdminInventoryPage() {
   const products = useCatalogStore((state) => state.products);
   const fetchProducts = useCatalogStore((state) => state.fetchProducts);
+  const productsLoading = useCatalogStore((state) => state.isLoading);
   const updateProduct = useCatalogStore((state) => state.updateProduct);
   const [movements, setMovements] = useState([]);
   const [productId, setProductId] = useState('');
@@ -184,8 +185,8 @@ export default function AdminInventoryPage() {
           <Link to={adminPath('products/new')} className="btn-primary inline-flex items-center justify-center px-3 py-2 text-sm">Add product</Link>
           <Link to={adminPath('products')} className="inventory-outline-action inline-flex items-center justify-center rounded-lg border px-3 py-2 text-sm">Manage products</Link>
           <Link to={adminPath('suppliers')} className="inventory-outline-action inline-flex items-center justify-center rounded-lg border px-3 py-2 text-sm">Suppliers & POs</Link>
-          <button type="button" onClick={() => { fetchProducts(); loadMovements(); }} className="inventory-outline-action col-span-2 inline-flex items-center justify-center gap-2 rounded-lg border px-3 py-2 text-sm sm:col-span-1">
-          <RefreshCw size={15} /> Refresh
+          <button type="button" onClick={() => { fetchProducts(true); loadMovements(); }} disabled={isLoading || productsLoading} aria-busy={isLoading || productsLoading} className="inventory-outline-action col-span-2 inline-flex items-center justify-center gap-2 rounded-lg border px-3 py-2 text-sm disabled:cursor-wait disabled:opacity-50 sm:col-span-1">
+          <RefreshCw size={15} className={isLoading || productsLoading ? 'animate-spin' : ''} /> {isLoading || productsLoading ? 'Refreshing…' : 'Refresh'}
           </button>
         </div>
       </header>

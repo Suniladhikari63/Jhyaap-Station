@@ -5,12 +5,15 @@ import {
 // Type imports removed - these are JSDoc type definitions only, not actual exports
 import { create } from 'zustand';
 import { fetchAppConfig, saveAppConfig } from '@/lib/appConfigAPI';
-import { BACKEND_API_URL as API_ROOT } from '@/lib/backendBaseUrl';
+import { BACKEND_API_URL as API_ROOT, fetchWithTimeout } from '@/lib/backendBaseUrl';
 
 const API_PRODUCTS_URL = API_ROOT + '/api/v1/products';
 const API_BANNERS_URL = API_ROOT + '/api/v1/banners';
 const API_CATEGORIES_URL = API_ROOT + '/api/v1/categories';
 let productsRequest = null;
+let bannersRequest = null;
+let categoriesRequest = null;
+let campaignsRequest = null;
 const adminHeaders = () => {
   const token = typeof window !== 'undefined' ? window.localStorage.getItem('nightowl_admin_token') : null;
   return token ? { Authorization: 'Bearer ' + token } : {};
@@ -41,76 +44,102 @@ export const useCatalogStore = create((set, get) => ({
   customCategories: [],
   banners: [],
   isLoading: false,
+  productsLoaded: false,
+  bannersLoaded: false,
+  categoriesLoaded: false,
+  campaignsLoaded: false,
   trendingProductIds: [],
   flashSaleProductIds: [],
   trendingCustomProducts: [],
   flashSaleCustomProducts: [],
 
-  fetchCampaigns: async () => {
-    try {
-      const [trending, flashSale] = await Promise.all([
-        fetchAppConfig('trending_products'),
-        fetchAppConfig('flash_sale_products'),
-      ]);
-      set({
-        trendingProductIds: Array.isArray(trending.ids) ? trending.ids : [],
-        trendingCustomProducts: Array.isArray(trending.products) ? trending.products : [],
-        flashSaleProductIds: Array.isArray(flashSale.ids) ? flashSale.ids : [],
-        flashSaleCustomProducts: Array.isArray(flashSale.products) ? flashSale.products : [],
-      });
-    } catch (error) {
-      console.error('Campaign data could not be loaded from Supabase:', error);
-    }
+  fetchCampaigns: async (force = false) => {
+    if (!force && get().campaignsLoaded) return;
+    if (campaignsRequest) return campaignsRequest;
+    campaignsRequest = (async () => {
+      try {
+        const [trending, flashSale] = await Promise.all([
+          fetchAppConfig('trending_products'),
+          fetchAppConfig('flash_sale_products'),
+        ]);
+        set({
+          trendingProductIds: Array.isArray(trending.ids) ? trending.ids : [],
+          trendingCustomProducts: Array.isArray(trending.products) ? trending.products : [],
+          flashSaleProductIds: Array.isArray(flashSale.ids) ? flashSale.ids : [],
+          flashSaleCustomProducts: Array.isArray(flashSale.products) ? flashSale.products : [],
+          campaignsLoaded: true,
+        });
+      } catch (error) {
+        console.error('Campaign data could not be loaded from Supabase:', error);
+        set({ campaignsLoaded: false });
+      } finally {
+        campaignsRequest = null;
+      }
+    })();
+    return campaignsRequest;
   },
 
-  fetchBanners: async () => {
-    try {
-      const response = await fetch(`${API_BANNERS_URL}?is_active=true`);
-      const banners = (await readResponse(response, 'Could not load banners.')).map(normalizeBanner);
-      set({ banners });
-    } catch (error) {
-      console.error('Banners could not be loaded from the backend:', error);
-      set({ banners: [] });
-    }
+  fetchBanners: async (force = false) => {
+    if (!force && get().bannersLoaded) return;
+    if (bannersRequest) return bannersRequest;
+    bannersRequest = (async () => {
+      try {
+        const response = await fetchWithTimeout(`${API_BANNERS_URL}?is_active=true`);
+        const banners = (await readResponse(response, 'Could not load banners.')).map(normalizeBanner);
+        set({ banners, bannersLoaded: true });
+      } catch (error) {
+        console.error('Banners could not be loaded from the backend:', error);
+        set({ banners: [], bannersLoaded: false });
+      } finally {
+        bannersRequest = null;
+      }
+    })();
+    return bannersRequest;
   },
 
-  fetchCategories: async () => {
-    const response = await fetch(`${API_CATEGORIES_URL}?is_active=true`);
-    const categories = await readResponse(response, 'Could not load categories.');
-    if (!Array.isArray(categories)) throw new Error('The backend returned an invalid category list.');
-    set({ customCategories: categories });
-    return categories;
+  fetchCategories: async (force = false) => {
+    if (!force && get().categoriesLoaded) return get().customCategories;
+    if (categoriesRequest) return categoriesRequest;
+    categoriesRequest = (async () => {
+      try {
+        const response = await fetchWithTimeout(`${API_CATEGORIES_URL}?is_active=true`);
+        const categories = await readResponse(response, 'Could not load categories.');
+        if (!Array.isArray(categories)) throw new Error('The backend returned an invalid category list.');
+        set({ customCategories: categories, categoriesLoaded: true });
+        return categories;
+      } finally {
+        categoriesRequest = null;
+      }
+    })();
+    return categoriesRequest;
   },
 
-  fetchProducts: async () => {
-    set({ isLoading: true });
+  fetchProducts: async (force = false) => {
     if (productsRequest) return productsRequest;
+    if (!force && get().productsLoaded) return;
+    set({ isLoading: true });
 
     productsRequest = (async () => {
     try {
-      const response = await fetch(API_PRODUCTS_URL);
+      const response = await fetchWithTimeout(API_PRODUCTS_URL);
       if (!response.ok) throw new Error('API server unavailable');
       const products = await response.json();
-      set({ products });
+      set({ products, productsLoaded: true });
     } catch (e) {
       console.error('Products could not be loaded from the backend:', e);
-      set({ products: [] });
+      set({ products: [], productsLoaded: false });
     } finally {
       set({ isLoading: false });
-    }
-    })();
-
-    try {
-      await productsRequest;
-    } finally {
       productsRequest = null;
     }
+    })();
+    return productsRequest;
   },
 
   addProduct: async (input) => {
     const id = input.id ?? `p_${slugify(input.name)}_${Date.now().toString(36)}`;
     const product = { ...input, id };
-    const response = await fetch(API_PRODUCTS_URL, {
+    const response = await fetchWithTimeout(API_PRODUCTS_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...adminHeaders() },
       body: JSON.stringify(product),
@@ -126,7 +155,7 @@ export const useCatalogStore = create((set, get) => ({
   updateProduct: async (id, updates) => {
     const existing = get().products.find((product) => product.id === id);
     if (!existing) throw new Error('Product could not be found in the current catalog. Refresh and try again.');
-    const response = await fetch(`${API_PRODUCTS_URL}/${encodeURIComponent(id)}`, {
+    const response = await fetchWithTimeout(`${API_PRODUCTS_URL}/${encodeURIComponent(id)}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json', ...adminHeaders() },
       body: JSON.stringify(updates),
@@ -140,7 +169,7 @@ export const useCatalogStore = create((set, get) => ({
   },
 
   deleteProduct: async (id) => {
-    const response = await fetch(`${API_PRODUCTS_URL}/${encodeURIComponent(id)}`, {
+    const response = await fetchWithTimeout(`${API_PRODUCTS_URL}/${encodeURIComponent(id)}`, {
       method: 'DELETE',
       headers: adminHeaders(),
     });
@@ -152,7 +181,7 @@ export const useCatalogStore = create((set, get) => ({
   },
 
   addCategory: async (category) => {
-    const response = await fetch(API_CATEGORIES_URL, {
+    const response = await fetchWithTimeout(API_CATEGORIES_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...adminHeaders() },
       body: JSON.stringify({
@@ -168,7 +197,7 @@ export const useCatalogStore = create((set, get) => ({
   },
 
   deleteCategory: async (id) => {
-    const response = await fetch(`${API_CATEGORIES_URL}/${encodeURIComponent(id)}`, {
+    const response = await fetchWithTimeout(`${API_CATEGORIES_URL}/${encodeURIComponent(id)}`, {
       method: 'DELETE',
       headers: adminHeaders(),
     });
@@ -179,7 +208,7 @@ export const useCatalogStore = create((set, get) => ({
   },
 
   addBanner: async (input) => {
-    const response = await fetch(API_BANNERS_URL, {
+    const response = await fetchWithTimeout(API_BANNERS_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...adminHeaders() },
       body: JSON.stringify({
@@ -203,7 +232,7 @@ export const useCatalogStore = create((set, get) => ({
   updateBanner: async (id, updates) => {
     const existing = get().banners.find((banner) => banner.id === id);
     if (!existing) throw new Error('Banner could not be found. Refresh and try again.');
-    const response = await fetch(`${API_BANNERS_URL}/${encodeURIComponent(id)}`, {
+    const response = await fetchWithTimeout(`${API_BANNERS_URL}/${encodeURIComponent(id)}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json', ...adminHeaders() },
       body: JSON.stringify({
@@ -223,7 +252,7 @@ export const useCatalogStore = create((set, get) => ({
   },
 
   deleteBanner: async (id) => {
-    const response = await fetch(`${API_BANNERS_URL}/${encodeURIComponent(id)}`, {
+    const response = await fetchWithTimeout(`${API_BANNERS_URL}/${encodeURIComponent(id)}`, {
       method: 'DELETE',
       headers: adminHeaders(),
     });

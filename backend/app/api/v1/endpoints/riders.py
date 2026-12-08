@@ -6,8 +6,10 @@ from app.core.security import get_password_hash
 from app.db.database import (
     fetch_all_riders,
     fetch_rider_by_id,
+    fetch_rider_by_phone,
     save_rider,
-    delete_rider
+    delete_rider,
+    RiderHasHistoryError,
 )
 from app.models.rider import RiderCreate, RiderUpdate, RiderResponse
 from app.middleware.rate_limiter import limiter, get_rate_limit
@@ -79,7 +81,6 @@ def create_rider(request: Request, payload: RiderCreate, current_admin: dict = D
     Admin-only endpoint. Rate limited to 50 requests per minute.
     """
     # Check if rider with this phone already exists
-    from app.db.database import fetch_rider_by_phone
     existing = fetch_rider_by_phone(payload.phone_number)
     if existing:
         raise HTTPException(
@@ -141,6 +142,14 @@ def update_rider(request: Request, rider_id: str, payload: RiderUpdate, current_
 
     if payload.name is not None:
         update_data["name"] = payload.name
+    if payload.phone_number is not None:
+        existing = fetch_rider_by_phone(payload.phone_number)
+        if existing and str(existing.get("id")) != str(rider_id):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Rider with phone number '{payload.phone_number}' already exists.",
+            )
+        update_data["phone_number"] = payload.phone_number
     if payload.vehicle_type is not None:
         update_data["vehicle_type"] = payload.vehicle_type
     if payload.vehicle_number is not None:
@@ -170,7 +179,34 @@ def update_rider(request: Request, rider_id: str, payload: RiderUpdate, current_
 @limiter.limit(get_rate_limit("admin"))
 def delete_rider_endpoint(request: Request, rider_id: str, current_admin: dict = Depends(get_current_admin)):
     """Delete a rider by ID. Rate limited to 50 requests per minute."""
-    deleted = delete_rider(rider_id)
+    try:
+        deleted = delete_rider(rider_id)
+    except RiderHasHistoryError:
+        rider = fetch_rider_by_id(rider_id)
+        if not rider:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"Rider with ID '{rider_id}' not found."
+            )
+        rider["status"] = "inactive"
+        rider["is_available"] = False
+        try:
+            save_rider(rider)
+        except Exception as e:
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail=f"Could not deactivate rider while retaining linked history: {str(e)}"
+            ) from e
+        return {
+            "message": "Rider account deactivated because linked order or financial history must be retained.",
+            "success": True,
+            "archived": True,
+        }
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Could not delete rider credentials: {str(e)}"
+        ) from e
     if not deleted:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,

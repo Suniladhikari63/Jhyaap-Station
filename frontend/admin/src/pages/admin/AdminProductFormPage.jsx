@@ -1,4 +1,4 @@
-﻿import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { adminPath } from '@/lib/adminRoutes';
 import { ArrowLeft, Upload, Plus } from 'lucide-react';
@@ -46,12 +46,21 @@ export default function AdminProductFormPage() {
       tags: [],
     };
   });
-  const [tagsInput, setTagsInput] = useState(existing ? existing.tags.join(', ') : '');
+  const [tagsInput, setTagsInput] = useState(existing ? (existing.tags || []).join(', ') : '');
   const [customCategory, setCustomCategory] = useState('');
   const [isUploading, setIsUploading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState('');
   const [uploadError, setUploadError] = useState('');
+  const hydratedProductId = useRef(null);
+
+  useEffect(() => {
+    if (!existing || hydratedProductId.current === existing.id) return;
+    const { id: _, stockQuantity: _stockQuantity, inStock: _inStock, ...productForm } = existing;
+    setForm(productForm);
+    setTagsInput((existing.tags || []).join(', '));
+    hydratedProductId.current = existing.id;
+  }, [existing]);
 
   const categoryOptions = [
     ...Object.entries(CATEGORY_META).map(([id, m]) => ({ id, name: m.name })),

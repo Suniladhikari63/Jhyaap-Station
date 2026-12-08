@@ -8,7 +8,7 @@ import { ADMIN_BASE_PATH, ADMIN_LOGIN_PATH, adminPath } from '@/lib/adminRoutes'
 import { hasAdminPermission } from '@/lib/adminPermissions';
 import { fetchAppConfig, saveAppConfig, uploadPaymentQr } from '@/lib/appConfigAPI';
 import { clearAdminSession } from '@/lib/sessionManager';
-import { BACKEND_API_URL as API_BASE } from '@/lib/backendBaseUrl';
+import { BACKEND_API_URL as API_BASE, fetchWithTimeout } from '@/lib/backendBaseUrl';
 
 const paymentQrMethods = [
   { id: 'esewa', label: 'eSewa' },
@@ -59,7 +59,7 @@ export default function AdminSettingsPage() {
     setConnectionError('');
     try {
       const token = localStorage.getItem('nightowl_admin_token');
-      const response = await fetch(`${API_BASE}/api/v1/settings/check-connections`, {
+      const response = await fetchWithTimeout(`${API_BASE}/api/v1/settings/check-connections`, {
         headers: token ? { Authorization: `Bearer ${token}` } : {},
       });
       const body = await response.json().catch(() => ({}));

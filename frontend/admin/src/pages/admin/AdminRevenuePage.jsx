@@ -5,6 +5,11 @@ import { useThemeStore } from '@/store/themeStore';
 import { getAdminRiderCodReport, getBackendCustomers, getBackendDailySales, getBackendPopularProducts, getBackendSalesSummary } from '@/lib/backendAPI';
 import AdminWorkflowLinks from '@/components/admin/AdminWorkflowLinks';
 
+function escapeCsvCell(value) {
+  const text = value == null ? '' : String(value);
+  return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+}
+
 export default function AdminRevenuePage() {
   const { theme } = useThemeStore();
   const isLight = theme === 'light';
@@ -59,6 +64,68 @@ export default function AdminRevenuePage() {
   const totalCustomers = Number(summary.total_customers || 0);
   const avgOrderValue = Number(summary.average_order_value || (totalOrders ? totalRevenue / totalOrders : 0));
   const revenueGrowth = 0;
+  const maxRevenue = Math.max(0, ...revenueData.map((data) => data.revenue));
+
+  const handleExport = () => {
+    const rows = [
+      ['Revenue Analytics', 'Jhyaap Station'],
+      ['Period', period],
+      [],
+      ['Summary', 'Metric', 'Value'],
+      ['Summary', 'Total Revenue', totalRevenue],
+      ['Summary', 'Total Orders', totalOrders],
+      ['Summary', 'Total Customers', totalCustomers],
+      ['Summary', 'Average Order Value', avgOrderValue],
+      [],
+      ['Daily Breakdown', 'Date', 'Revenue', 'Orders', 'Customers', 'Average Order Value'],
+      ...revenueData.map((data) => [
+        'Daily Breakdown',
+        data.date,
+        data.revenue,
+        data.orders,
+        data.customers,
+        data.orders ? data.revenue / data.orders : 0,
+      ]),
+      [],
+      ['Top Products', 'Product', 'Brand', 'Sales', 'Revenue'],
+      ...topProducts.map((product) => ['Top Products', product.name, product.brand, product.sales, product.revenue]),
+      [],
+      ['Order & Rider Reconciliation', 'Metric', 'Value'],
+      ['Order & Rider Reconciliation', 'Website order bills', onlineOrderSummary.total_payable],
+      ['Order & Rider Reconciliation', 'Customer payments received', onlineOrderSummary.total_received],
+      ['Order & Rider Reconciliation', 'Received in cash', onlineOrderSummary.cash_received],
+      ['Order & Rider Reconciliation', 'Received by QR / online', onlineOrderSummary.qr_received],
+      ['Order & Rider Reconciliation', 'Customer balance still due', onlineOrderSummary.customer_due],
+      ['Order & Rider Reconciliation', 'Collected by riders', onlineOrderSummary.rider_collected],
+      ['Order & Rider Reconciliation', 'Cash remitted', onlineOrderSummary.cash_remitted],
+      ['Order & Rider Reconciliation', 'QR remitted', onlineOrderSummary.qr_remitted],
+      ['Order & Rider Reconciliation', 'Cash remittance pending', onlineOrderSummary.cash_remittance_pending],
+      ['Order & Rider Reconciliation', 'QR remittance pending', onlineOrderSummary.qr_remittance_pending],
+      ['Order & Rider Reconciliation', 'Rider remittance still due', onlineOrderSummary.rider_due],
+      [],
+      ['Rider Balances', 'Rider', 'Cash Collected', 'QR Collected', 'Cash Remitted', 'QR Remitted', 'Handover Pending', 'Approved Deductions', 'Balance Due'],
+      ...(onlineOrderSummary.rider_balances || []).map((rider) => [
+        'Rider Balances',
+        rider.rider_name,
+        rider.cash_collected,
+        rider.qr_collected,
+        rider.cash_remitted,
+        rider.qr_remitted,
+        Number(rider.cash_remittance_pending || 0) + Number(rider.qr_remittance_pending || 0),
+        rider.approved_deductions,
+        rider.balance_due,
+      ]),
+    ];
+    const csv = rows.map((row) => row.map(escapeCsvCell).join(',')).join('\r\n');
+    const url = window.URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `revenue-report-${period}-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => window.URL.revokeObjectURL(url), 1000);
+  };
 
   return (
     <div className="mx-auto w-full max-w-screen-2xl space-y-6 animate-fade-in">
@@ -86,7 +153,7 @@ export default function AdminRevenuePage() {
             <option value="30d">Last 30 Days</option>
             <option value="90d">Last 90 Days</option>
           </select>
-          <button className={`flex items-center justify-center gap-2 rounded-lg border px-4 py-2.5 text-sm font-medium transition-colors border-none cursor-pointer ${
+          <button type="button" onClick={handleExport} disabled={isLoading} className={`flex items-center justify-center gap-2 rounded-lg border px-4 py-2.5 text-sm font-medium transition-colors border-none cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 ${
             isLight 
               ? 'border-gray-200 bg-gray-50 text-gray-900 hover:bg-gray-100' 
               : 'border-white/10 bg-white/5 text-white hover:bg-white/10'
@@ -215,8 +282,7 @@ export default function AdminRevenuePage() {
         <div className="overflow-x-auto pb-2">
         <div className="flex h-64 min-w-[680px] items-end gap-4 px-1">
           {revenueData.map((data) => {
-            const maxHeight = Math.max(...revenueData.map((d) => d.revenue));
-            const height = (data.revenue / maxHeight) * 100;
+            const height = maxRevenue ? (data.revenue / maxRevenue) * 100 : 0;
             return (
               <div key={data.date} className="flex-1 flex flex-col items-center gap-2">
                 <div className="w-full rounded-t-lg bg-gradient-to-t from-[#C9A84C]/50 to-[#C9A84C] transition-all hover:from-[#C9A84C]/70 hover:to-[#C9A84C] cursor-pointer" style={{ height: `${height}%` }}>
@@ -321,7 +387,7 @@ export default function AdminRevenuePage() {
                   <td className={`px-6 py-4 text-sm font-medium ${isLight ? 'text-gray-900' : 'text-white'}`}>Rs {data.revenue.toLocaleString()}</td>
                   <td className={`px-6 py-4 text-sm ${isLight ? 'text-gray-600' : 'text-gray-300'}`}>{data.orders}</td>
                   <td className={`px-6 py-4 text-sm ${isLight ? 'text-gray-600' : 'text-gray-300'}`}>{data.customers}</td>
-                  <td className={`px-6 py-4 text-sm ${isLight ? 'text-gray-600' : 'text-gray-300'}`}>Rs {(data.revenue / data.orders).toLocaleString()}</td>
+                  <td className={`px-6 py-4 text-sm ${isLight ? 'text-gray-600' : 'text-gray-300'}`}>Rs {(data.orders ? data.revenue / data.orders : 0).toLocaleString()}</td>
                 </tr>
               ))}
             </tbody>

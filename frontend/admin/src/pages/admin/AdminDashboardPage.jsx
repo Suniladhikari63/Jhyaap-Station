@@ -27,7 +27,7 @@ import { getBackendCustomers, getBackendDailySales, getBackendOrders, getBackend
 import FloatingNotification from '@/components/FloatingNotification';
 import { requestNotificationPermission, showBrowserNotification } from '@/lib/notificationUtils';
 import { sessionManager } from '@/lib/sessionManager';
-import { BACKEND_API_URL } from '@/lib/backendBaseUrl';
+import { BACKEND_API_URL, fetchWithTimeout } from '@/lib/backendBaseUrl';
 
 const money = (value) => `Rs. ${Number(value || 0).toLocaleString()}`;
 const getOrderNumber = (order) => order.order_number || order.orderNumber || String(order.id || '').slice(0, 8).toUpperCase();
@@ -86,12 +86,6 @@ function RevenueChart({ data, isLight }) {
   return (
     <div className="mt-3">
       <svg viewBox={`0 0 ${width} ${height}`} className="h-[150px] w-full overflow-visible" role="img" aria-label="Revenue trend chart">
-        <defs>
-          <linearGradient id="revenue-fill" x1="0" x2="0" y1="0" y2="1">
-            <stop offset="0%" stopColor="#ff4e1f" stopOpacity="0.20" />
-            <stop offset="100%" stopColor="#ff4e1f" stopOpacity="0.015" />
-          </linearGradient>
-        </defs>
         {[0, 1, 2, 3].map((row) => {
           const y = 16 + row * 42;
           return <g key={row}>
@@ -99,7 +93,7 @@ function RevenueChart({ data, isLight }) {
             <text x="0" y={y + 3} fill={isLight ? '#94a3b8' : '#64748b'} fontSize="9">{money((max * (3 - row)) / 3).replace('Rs. ', '')}</text>
           </g>;
         })}
-        {points.length > 1 && <polygon points={area} fill="url(#revenue-fill)" />}
+        {points.length > 1 && <polygon points={area} fill={isLight ? '#fff1eb' : '#35231e'} />}
         {points.length > 1 && <polyline points={line} fill="none" stroke="#ff4e1f" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />}
         {points.map((point, index) => <g key={data[index]?.date || index}>
           <circle cx={point.x} cy={point.y} r="3" fill="#ff4e1f" stroke="white" strokeWidth="1.5" />
@@ -176,7 +170,7 @@ export default function AdminDashboardPage() {
   const canManageMarketing = hasAdminPermission(role, 'marketing:write');
   const canManageFinance = hasAdminPermission(role, 'finance:write');
 
-  const loadDashboard = async () => {
+  const loadDashboard = async (refreshProducts = false) => {
     setRefreshing(true);
     setLoadError('');
     const tasks = [];
@@ -187,13 +181,13 @@ export default function AdminDashboardPage() {
     }
     if (canReadRiders) tasks.push(getBackendRiders().then((rows) => setRiderCount(Array.isArray(rows) ? rows.filter((rider) => rider.status === 'active').length : 0)));
     if (canReadCustomers) tasks.push(getBackendCustomers().then((rows) => setCustomerCount(Array.isArray(rows) ? rows.length : 0)));
+    if (canReadProducts) tasks.push(fetchProducts(refreshProducts));
     const results = await Promise.allSettled(tasks);
     const failed = results.find((result) => result.status === 'rejected');
     if (failed) {
       console.error('Some admin dashboard data could not be loaded:', failed.reason);
       setLoadError(failed.reason?.message || 'Some dashboard information could not be loaded.');
     }
-    if (canReadProducts) await fetchProducts();
     setRefreshing(false);
   };
 
@@ -214,7 +208,7 @@ export default function AdminDashboardPage() {
           sessionManager.destroySession();
           return;
         }
-        const response = await fetch(`${BACKEND_API_URL}/api/v1/notifications/admin`, {
+        const response = await fetchWithTimeout(`${BACKEND_API_URL}/api/v1/notifications/admin`, {
           headers: { Authorization: `Bearer ${token}` },
         });
         if (response.status === 401) {
@@ -260,8 +254,8 @@ export default function AdminDashboardPage() {
   const mutedText = isLight ? 'text-slate-500' : 'text-slate-400';
   const quickActions = [
     ...(canReadProducts ? [{ label: canWriteProducts ? 'Add product' : 'Browse products', path: canWriteProducts ? 'products/new' : 'products', icon: canWriteProducts ? Plus : Package }] : []),
-    ...(canReadOrders ? [{ label: 'Work orders', path: 'orders', icon: ShoppingBag }] : []),
-    ...(canReadRiders ? [{ label: 'Delivery team', path: 'delivery', icon: Truck }] : []),
+    ...(canReadOrders ? [{ label: 'View orders', path: 'orders', icon: ShoppingBag }] : []),
+    ...(canReadRiders ? [{ label: 'Manage riders', path: 'riders', icon: Truck }] : []),
     ...(canManageInventory ? [{ label: 'Check stock', path: 'inventory', icon: Package }] : []),
     ...(hasAdminPermission(role, 'inventory:write') ? [{ label: 'Order stock', path: 'suppliers', icon: Plus }] : []),
     ...(canWriteOrders ? [{ label: 'Record sale', path: 'sales-pos', icon: Banknote }] : []),
@@ -291,9 +285,9 @@ export default function AdminDashboardPage() {
     <div className="mx-auto w-full max-w-[1700px] space-y-3.5 animate-fade-in">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className={`mb-1 flex items-center gap-1.5 text-[9px] ${mutedText}`}><span>⌂</span> Dashboard</p>
+          <p className={`mb-1 text-[9px] ${mutedText}`}>Overview</p>
           <h1 className={`text-xl font-bold leading-tight ${panelText}`}>Dashboard</h1>
-          <p className={`mt-1 text-[10px] ${mutedText}`}>{displayName} · {role.replace(/_/g, ' ')} workspace. Your actions and information are tailored to your role.</p>
+          <p className={`mt-1 text-[10px] ${mutedText}`}>Current orders, sales, stock and delivery activity.</p>
         </div>
         <div className="flex items-center gap-2">
           <label className={`flex h-8 items-center gap-2 rounded-md border px-2.5 text-[10px] ${isLight ? 'border-slate-200 bg-white text-slate-600' : 'border-white/10 bg-white/5 text-slate-300'}`}>
@@ -305,8 +299,8 @@ export default function AdminDashboardPage() {
               <option value={90}>90d</option>
             </select>
           </label>
-          <button type="button" onClick={loadDashboard} disabled={refreshing} className={`flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-[10px] ${isLight ? 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50' : 'border-white/10 bg-white/5 text-slate-300 hover:bg-white/10'}`}>
-            <RefreshCw className={`h-3 w-3 ${refreshing ? 'animate-spin' : ''}`} /> Refresh
+          <button type="button" onClick={() => loadDashboard(true)} disabled={refreshing} aria-busy={refreshing} className={`flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-[10px] ${isLight ? 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50' : 'border-white/10 bg-white/5 text-slate-300 hover:bg-white/10'}`}>
+            <RefreshCw className={`h-3 w-3 ${refreshing ? 'animate-spin' : ''}`} /> {refreshing ? 'Refreshing…' : 'Refresh'}
           </button>
         </div>
       </div>
@@ -338,7 +332,7 @@ export default function AdminDashboardPage() {
             <PanelTitle icon={CircleAlert} title="Quick Actions" isLight={isLight} />
             {quickActions.length > 0
               ? <div className="mt-3 grid grid-cols-2 gap-1.5">
-                {quickActions.map(({ label, path, icon: Icon }) => <Link key={path} to={adminPath(path)} className={`flex min-h-[58px] flex-col items-center justify-center gap-1 rounded-md border text-center text-[9px] font-medium transition hover:border-orange-300 hover:text-orange-600 ${isLight ? 'border-slate-200 text-slate-600' : 'border-white/10 text-slate-300'}`}>
+                {quickActions.map(({ label, path, icon: Icon }) => <Link key={`${path}-${label}`} to={adminPath(path)} className={`flex min-h-[58px] flex-col items-center justify-center gap-1 rounded-md border text-center text-[9px] font-medium transition hover:border-orange-300 hover:text-orange-600 ${isLight ? 'border-slate-200 text-slate-600' : 'border-white/10 text-slate-300'}`}>
                   <Icon className="h-4 w-4 text-orange-500" /> {label}
                 </Link>)}
               </div>
@@ -350,7 +344,7 @@ export default function AdminDashboardPage() {
               {canManageInventory && lowStock.length > 0 && <div className="flex gap-2 text-[9px]"><span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-red-500" /><div><p className={panelText}>Low stock alert: {lowStock.length} products</p><p className={mutedText}>Review inventory levels</p></div></div>}
               {canReadOrders && pendingOrders.length > 0 && <div className="flex gap-2 text-[9px]"><span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500" /><div><p className={panelText}>New orders awaiting action</p><p className={mutedText}>{pendingOrders.length} active orders to manage</p></div></div>}
               {canReadOrders && unpaidOrders.length > 0 && <div className="flex gap-2 text-[9px]"><span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500" /><div><p className={panelText}>Payment verification pending</p><p className={mutedText}>{unpaidOrders.length} orders require review</p></div></div>}
-              {(!canManageInventory || !lowStock.length) && (!canReadOrders || (!pendingOrders.length && !unpaidOrders.length)) && <p className={`text-[10px] ${mutedText}`}>No active alerts. Everything looks good.</p>}
+              {(!canManageInventory || !lowStock.length) && (!canReadOrders || (!pendingOrders.length && !unpaidOrders.length)) && <p className={`text-[10px] ${mutedText}`}>No current alerts.</p>}
             </div>
           </Card>
         </div>
@@ -416,10 +410,10 @@ export default function AdminDashboardPage() {
         </Card>}
       </div>
 
-      <div className={`flex flex-wrap items-center justify-between gap-3 rounded-md border bg-gradient-to-r from-orange-50 to-white px-4 py-3 ${isLight ? 'border-orange-100' : 'border-white/10 bg-[#191a1c]'}`}>
+      <div className={`flex flex-wrap items-center justify-between gap-3 rounded-md border px-4 py-3 ${isLight ? 'border-slate-200 bg-white' : 'border-white/10 bg-[#191a1c]'}`}>
         <div className="flex items-center gap-2">
           <span className="flex h-8 w-8 items-center justify-center rounded-full bg-orange-100 text-orange-600"><ShoppingBag className="h-4 w-4" /></span>
-          <div><p className={`text-[10px] font-bold ${panelText}`}>Jhyaap Station</p><p className={`text-[8px] ${mutedText}`}>Better Food · Faster Delivery · Happier You</p></div>
+          <div><p className={`text-[10px] font-bold ${panelText}`}>Jhyaap Station</p><p className={`text-[8px] ${mutedText}`}>Store operations summary</p></div>
         </div>
         <div className="flex flex-wrap gap-5">
           {[

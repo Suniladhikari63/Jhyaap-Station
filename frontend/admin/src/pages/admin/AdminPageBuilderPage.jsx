@@ -7,7 +7,7 @@ import { useCatalogStore } from '@/store/catalogStore';
 import { adminPath } from '@/lib/adminRoutes';
 import { uploadProductImage } from '@/lib/backendAPI';
 import { sessionManager } from '@/lib/sessionManager';
-import { BACKEND_API_URL as API_BASE } from '@/lib/backendBaseUrl';
+import { BACKEND_API_URL as API_BASE, fetchWithTimeout } from '@/lib/backendBaseUrl';
 
 const DRAFT_KEY = 'jhyaap_website_builder_draft_v1';
 const PAGE_COPY_DEFAULTS = {
@@ -348,7 +348,7 @@ function createSectionTemplate(type) {
 async function requestPageBuilder(method = 'GET', config) {
   const isReadRequest = method === 'GET';
   const token = isReadRequest ? null : localStorage.getItem('nightowl_admin_token');
-  const response = await fetch(`${API_BASE}/api/v1/page-builder`, {
+  const response = await fetchWithTimeout(`${API_BASE}/api/v1/page-builder`, {
     method,
     headers: {
       'Content-Type': 'application/json',

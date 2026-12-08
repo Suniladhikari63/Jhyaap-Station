@@ -1,4 +1,4 @@
-import { BACKEND_API_URL as API_BASE } from '@/lib/backendBaseUrl';
+import { BACKEND_API_URL as API_BASE, fetchWithTimeout } from '@/lib/backendBaseUrl';
 
 function authHeaders() {
   const token = typeof window !== 'undefined' ? window.localStorage.getItem('jhyaap_access_token') : null;
@@ -7,7 +7,7 @@ function authHeaders() {
 }
 
 export async function getCustomerAppData(key) {
-  const response = await fetch(`${API_BASE}/api/v1/customers/me/app-data/${encodeURIComponent(key)}`, {
+  const response = await fetchWithTimeout(`${API_BASE}/api/v1/customers/me/app-data/${encodeURIComponent(key)}`, {
     headers: authHeaders(),
   });
   const body = await response.json().catch(() => ({}));
@@ -16,7 +16,7 @@ export async function getCustomerAppData(key) {
 }
 
 export async function putCustomerAppData(key, data) {
-  const response = await fetch(`${API_BASE}/api/v1/customers/me/app-data/${encodeURIComponent(key)}`, {
+  const response = await fetchWithTimeout(`${API_BASE}/api/v1/customers/me/app-data/${encodeURIComponent(key)}`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json', ...authHeaders() },
     body: JSON.stringify({ data }),

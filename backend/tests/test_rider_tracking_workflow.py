@@ -228,6 +228,184 @@ def test_admin_can_change_rider_dispatch_availability(monkeypatch):
     assert saved["is_available"] is False
 
 
+def test_admin_can_update_rider_phone_and_vehicle_number(monkeypatch):
+    saved = {}
+    rider = {
+        "id": "rider-1",
+        "phone_number": "9841234567",
+        "password_hash": "hashed",
+        "name": "Rider One",
+        "vehicle_type": "bike",
+        "vehicle_number": None,
+        "status": "active",
+        "is_available": True,
+        "is_admin": False,
+        "total_earnings": 0,
+    }
+
+    monkeypatch.setattr(riders, "fetch_rider_by_id", lambda _: dict(rider))
+    monkeypatch.setattr(riders, "fetch_rider_by_phone", lambda _: None)
+    monkeypatch.setattr(riders, "save_rider", lambda value: saved.update(value) or value)
+
+    result = riders.update_rider(
+        make_request(),
+        "rider-1",
+        RiderUpdate(phone_number="9811223345", vehicle_number="ba 1 pa 1234"),
+        {"id": "admin-1"},
+    )
+
+    assert saved["phone_number"] == "9811223345"
+    assert saved["vehicle_number"] == "BA 1 PA 1234"
+    assert result["phone_number"] == "9811223345"
+
+
+def test_admin_cannot_assign_a_phone_number_to_another_rider(monkeypatch):
+    rider = {"id": "rider-1", "phone_number": "9841234567"}
+    other_rider = {"id": "rider-2", "phone_number": "9811223345"}
+
+    monkeypatch.setattr(riders, "fetch_rider_by_id", lambda _: dict(rider))
+    monkeypatch.setattr(riders, "fetch_rider_by_phone", lambda _: dict(other_rider))
+
+    with pytest.raises(HTTPException) as error:
+        riders.update_rider(
+            make_request(),
+            "rider-1",
+            RiderUpdate(phone_number="9811223345"),
+            {"id": "admin-1"},
+        )
+
+    assert error.value.status_code == 400
+
+
+def test_admin_delete_archives_rider_when_history_is_referenced(monkeypatch):
+    saved = {}
+    rider = {
+        "id": "rider-1",
+        "phone_number": "9841234567",
+        "password_hash": "hashed",
+        "name": "Rider One",
+        "vehicle_type": "bike",
+        "vehicle_number": None,
+        "status": "active",
+        "is_available": True,
+        "is_admin": False,
+        "total_earnings": 0,
+    }
+
+    def reject_delete(_):
+        raise database.RiderHasHistoryError("linked history")
+
+    monkeypatch.setattr(
+        riders,
+        "delete_rider",
+        reject_delete,
+    )
+    monkeypatch.setattr(riders, "fetch_rider_by_id", lambda _: dict(rider))
+    monkeypatch.setattr(riders, "save_rider", lambda value: saved.update(value) or value)
+
+    result = riders.delete_rider_endpoint(
+        make_request(),
+        "rider-1",
+        {"id": "admin-1"},
+    )
+
+    assert result["success"]
+    assert result["archived"]
+    assert saved["status"] == "inactive"
+    assert saved["is_available"] is False
+
+
+def test_save_rider_updates_vehicle_number_by_id(monkeypatch):
+    class Cursor:
+        rowcount = 1
+
+        def execute(self, query, parameters):
+            self.query = query
+            self.parameters = parameters
+
+        def close(self):
+            pass
+
+    class Connection:
+        def commit(self):
+            pass
+
+        def rollback(self):
+            pass
+
+        def close(self):
+            pass
+
+    cursor = Cursor()
+    monkeypatch.setattr(database, "get_connection", Connection)
+    monkeypatch.setattr(database, "get_cursor", lambda _: cursor)
+    monkeypatch.setattr(database, "is_postgres", lambda _: True)
+    rider = {
+        "id": "rider-1",
+        "phone_number": "9841234567",
+        "password_hash": "hashed",
+        "name": "Rider One",
+        "vehicle_type": "bike",
+        "vehicle_number": "BA 1 PA 1234",
+        "status": "active",
+        "is_admin": False,
+        "is_available": True,
+        "total_earnings": 0,
+    }
+
+    assert database.save_rider(rider) == rider
+    assert "UPDATE rider_credentials SET" in cursor.query
+    assert "vehicle_number = %(vehicle_number)s" in cursor.query
+    assert cursor.parameters["vehicle_number"] == "BA 1 PA 1234"
+
+
+def test_create_rider_saves_vehicle_number(monkeypatch):
+    class Cursor:
+        def __init__(self):
+            self.rowcount = 0
+            self.queries = []
+
+        def execute(self, query, parameters):
+            self.queries.append((query, parameters))
+            self.rowcount = 1 if query.lstrip().startswith("INSERT") else 0
+
+        def close(self):
+            pass
+
+    class Connection:
+        def commit(self):
+            pass
+
+        def rollback(self):
+            pass
+
+        def close(self):
+            pass
+
+    cursor = Cursor()
+    monkeypatch.setattr(database, "get_connection", Connection)
+    monkeypatch.setattr(database, "get_cursor", lambda _: cursor)
+    monkeypatch.setattr(database, "is_postgres", lambda _: True)
+    rider = {
+        "id": "rider-1",
+        "phone_number": "9841234567",
+        "password_hash": "hashed",
+        "name": "Rider One",
+        "vehicle_type": "bike",
+        "vehicle_number": "BA 1 PA 1234",
+        "status": "active",
+        "is_admin": False,
+        "is_available": True,
+        "total_earnings": 0,
+    }
+
+    database.save_rider(rider)
+
+    insert_query, insert_parameters = cursor.queries[1]
+    assert "vehicle_number" in insert_query
+    assert insert_parameters["vehicle_number"] == "BA 1 PA 1234"
+
+
 def test_delivery_cannot_be_completed_before_pickup(monkeypatch):
     order = {
         "id": "order-1",

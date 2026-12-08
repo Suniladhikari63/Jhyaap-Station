@@ -1665,13 +1665,32 @@ def save_rider(rider: Dict[str, Any]) -> Dict[str, Any]:
     try:
         if is_postgres(conn):
             cursor.execute("""
+            UPDATE rider_credentials SET
+                phone_number = %(phone_number)s,
+                password_hash = %(password_hash)s,
+                name = %(name)s,
+                vehicle_type = %(vehicle_type)s,
+                vehicle_number = %(vehicle_number)s,
+                status = %(status)s,
+                is_admin = %(is_admin)s,
+                is_available = %(is_available)s,
+                total_earnings = %(total_earnings)s,
+                updated_at = CURRENT_TIMESTAMP
+            WHERE id = %(id)s
+            """, {**rider, "is_available": rider.get("is_available", True)})
+            if cursor.rowcount:
+                conn.commit()
+                return rider
+
+            cursor.execute("""
             INSERT INTO rider_credentials (
-                id, phone_number, password_hash, name, vehicle_type, status, is_admin, is_available, total_earnings
-            ) VALUES (%(id)s, %(phone_number)s, %(password_hash)s, %(name)s, %(vehicle_type)s, %(status)s, %(is_admin)s, %(is_available)s, %(total_earnings)s)
+                id, phone_number, password_hash, name, vehicle_type, vehicle_number, status, is_admin, is_available, total_earnings
+            ) VALUES (%(id)s, %(phone_number)s, %(password_hash)s, %(name)s, %(vehicle_type)s, %(vehicle_number)s, %(status)s, %(is_admin)s, %(is_available)s, %(total_earnings)s)
             ON CONFLICT (phone_number) DO UPDATE SET
                 password_hash = EXCLUDED.password_hash,
                 name = EXCLUDED.name,
                 vehicle_type = EXCLUDED.vehicle_type,
+                vehicle_number = EXCLUDED.vehicle_number,
                 status = EXCLUDED.status,
                 is_admin = EXCLUDED.is_admin,
                 is_available = EXCLUDED.is_available,
@@ -1679,15 +1698,24 @@ def save_rider(rider: Dict[str, Any]) -> Dict[str, Any]:
                 updated_at = CURRENT_TIMESTAMP
             """, {**rider, "is_available": rider.get("is_available", True)})
         else:
-            cursor.execute("""
-            INSERT OR REPLACE INTO rider_credentials (
-                id, phone_number, password_hash, name, vehicle_type, status, is_admin, is_available, total_earnings
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-            """, (
+            values = (
                 rider["id"], rider["phone_number"], rider["password_hash"],
-                rider["name"], rider["vehicle_type"], rider["status"], 
+                rider["name"], rider["vehicle_type"], rider.get("vehicle_number"), rider["status"],
                 rider.get("is_admin", False), rider.get("is_available", True), rider["total_earnings"]
-            ))
+            )
+            cursor.execute("""
+            UPDATE rider_credentials SET
+                phone_number = ?, password_hash = ?, name = ?, vehicle_type = ?,
+                vehicle_number = ?, status = ?, is_admin = ?, is_available = ?,
+                total_earnings = ?, updated_at = CURRENT_TIMESTAMP
+            WHERE id = ?
+            """, (*values[1:], values[0]))
+            if not cursor.rowcount:
+                cursor.execute("""
+                INSERT OR REPLACE INTO rider_credentials (
+                    id, phone_number, password_hash, name, vehicle_type, vehicle_number, status, is_admin, is_available, total_earnings
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """, values)
         conn.commit()
         return rider
     except Exception as e:
@@ -1697,6 +1725,10 @@ def save_rider(rider: Dict[str, Any]) -> Dict[str, Any]:
     finally:
         cursor.close()
         conn.close()
+
+class RiderHasHistoryError(RuntimeError):
+    """Raised when rider history prevents permanent credential deletion."""
+
 
 def delete_rider(rider_id: str) -> bool:
     """Delete rider credentials by ID."""
@@ -1712,10 +1744,15 @@ def delete_rider(rider_id: str) -> bool:
         affected = cursor.rowcount
         conn.commit()
         return affected > 0
+    except psycopg2.IntegrityError as e:
+        conn.rollback()
+        raise RiderHasHistoryError(
+            "Rider has linked orders or financial records."
+        ) from e
     except Exception as e:
         print(f"Database delete rider error: {e}")
         conn.rollback()
-        return False
+        raise RuntimeError("Could not delete rider credentials.") from e
     finally:
         cursor.close()
         conn.close()
@@ -1792,6 +1829,63 @@ def fetch_all_orders(status: Optional[str] = None) -> List[Dict[str, Any]]:
                 order["customer_name"] = "Unknown Customer"
             orders.append(order)
         return orders
+    finally:
+        cursor.close()
+        conn.close()
+
+
+def delete_order(order_id: str) -> bool:
+    """Delete an order and all database records that directly reference it."""
+    conn = get_connection()
+    cursor = get_cursor(conn)
+    placeholder = "%s" if is_postgres(conn) else "?"
+    try:
+        cursor.execute(
+            f"SELECT id FROM orders WHERE id = {placeholder}",
+            (order_id,),
+        )
+        if not cursor.fetchone():
+            return False
+
+        related_tables = [
+            ("order_status_history", "order_id"),
+            ("delivery_ratings", "order_id"),
+            ("rider_earnings", "order_id"),
+            ("customer_loyalty_transactions", "order_id"),
+            ("notifications", "order_id"),
+            ("payments", "order_id"),
+            ("rider_cod_settlement_items", "order_id"),
+            ("rider_tips", "order_id"),
+        ]
+        for table, column in related_tables:
+            if is_postgres(conn):
+                cursor.execute(
+                    "SELECT EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema = 'public' AND table_name = %s)",
+                    (table,),
+                )
+                row = cursor.fetchone()
+                exists = bool(row.get("exists")) if isinstance(row, dict) else bool(row and row[0])
+            else:
+                cursor.execute(
+                    "SELECT EXISTS (SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?)",
+                    (table,),
+                )
+                exists = bool(cursor.fetchone()[0])
+            if exists:
+                cursor.execute(
+                    f"DELETE FROM {table} WHERE {column} = {placeholder}",
+                    (order_id,),
+                )
+
+        cursor.execute(
+            f"DELETE FROM orders WHERE id = {placeholder}",
+            (order_id,),
+        )
+        conn.commit()
+        return cursor.rowcount > 0
+    except Exception:
+        conn.rollback()
+        raise
     finally:
         cursor.close()
         conn.close()

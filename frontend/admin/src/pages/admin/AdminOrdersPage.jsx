@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { useOrdersStore } from '@/store/ordersStore';
 import LiveOrderTrackingPanel from '@/components/tracking/LiveOrderTrackingPanel';
 import {
@@ -16,6 +16,7 @@ import {
   Search,
   ShieldCheck,
   ShoppingBag,
+  Trash2,
   Truck,
   X,
 } from 'lucide-react';
@@ -28,6 +29,7 @@ import {
   getBackendRiders,
   updateBackendOrderPayment,
   updateBackendOrderStatus,
+  deleteBackendOrder,
 } from '@/lib/backendAPI';
 import { useAuth } from '@/contexts/AuthContext';
 import { hasAdminPermission } from '@/lib/adminPermissions';
@@ -93,6 +95,7 @@ export default function AdminOrdersPage() {
   const hydrateOrders = useOrdersStore((s) => s.hydrateOrders);
   const [refreshing, setRefreshing] = useState(false);
   const [updatingOrderId, setUpdatingOrderId] = useState(null);
+  const [deletingOrderIds, setDeletingOrderIds] = useState([]);
   const [trackingOrderId, setTrackingOrderId] = useState(null);
   const [pageError, setPageError] = useState('');
   const [orderFilter, setOrderFilter] = useState('all');
@@ -371,6 +374,45 @@ export default function AdminOrdersPage() {
     }
   };
 
+  const handleDeleteOrders = async (ordersToDelete) => {
+    if (!canUpdateOrders || deletingOrderIds.length || !ordersToDelete.length) return;
+    const orderIds = [...new Set(ordersToDelete.map((order) => order.id))];
+    const label = orderIds.length === 1
+      ? `order ${orderLabel(ordersToDelete[0])}`
+      : `${orderIds.length} selected orders`;
+    if (!window.confirm(`Permanently delete ${label}? This cannot be undone.`)) return;
+
+    setDeletingOrderIds(orderIds);
+    setPageError('');
+    setSaveMessage('');
+    const deletedIds = [];
+    const failedLabels = [];
+    for (const order of ordersToDelete) {
+      try {
+        await deleteBackendOrder(order.id);
+        deletedIds.push(order.id);
+      } catch (error) {
+        failedLabels.push(orderLabel(order));
+        console.error(`Order ${order.id} could not be deleted:`, error);
+      }
+    }
+
+    if (deletedIds.length) {
+      const remainingOrders = useOrdersStore.getState().orders.filter((order) => !deletedIds.includes(order.id));
+      hydrateOrders(remainingOrders);
+      setSelectedOrderIds((current) => current.filter((id) => !deletedIds.includes(id)));
+      if (deletedIds.includes(selectedOrderId)) setSelectedOrderId(null);
+    }
+    if (failedLabels.length) {
+      setPageError(`Could not delete: ${failedLabels.join(', ')}.`);
+    } else {
+      setSaveMessage(orderIds.length === 1
+        ? 'Order deleted permanently.'
+        : `${orderIds.length} orders deleted permanently.`);
+    }
+    setDeletingOrderIds([]);
+  };
+
   // Auto-refresh when page becomes visible
   useEffect(() => {
     const handleVisibilityChange = () => {
@@ -390,13 +432,27 @@ export default function AdminOrdersPage() {
     return () => clearInterval(interval);
   }, []);
 
-  const sorted = [...orders].sort(
+  const sorted = useMemo(() => [...orders].sort(
     (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
-  );
+  ), [orders]);
 
-  const liveOrders = sorted.filter((order) => ['out_for_delivery', 'picked_up'].includes(order.status));
-  const normalizedSearch = searchQuery.trim().toLowerCase();
-  const visibleOrders = sorted.filter((order) => {
+  const liveOrders = useMemo(
+    () => sorted.filter((order) => ['out_for_delivery', 'picked_up'].includes(order.status)),
+    [sorted],
+  );
+  const deferredSearchQuery = useDeferredValue(searchQuery);
+  const normalizedSearch = deferredSearchQuery.trim().toLowerCase();
+  const orderSearchIndex = useMemo(() => new Map(sorted.map((order) => [
+    order.id,
+    [
+      order.order_number,
+      order.id,
+      order.customer_name,
+      order.customer_phone,
+      order.delivery_address,
+    ].filter(Boolean).join(' ').toLowerCase(),
+  ])), [sorted]);
+  const visibleOrders = useMemo(() => sorted.filter((order) => {
     const matchesFilter = orderFilter === 'all' || getOrderStage(order.status) === orderFilter;
     const paymentStatus = String(order.paymentStatus || 'pending').toLowerCase();
     const matchesPayment = paymentFilter === 'all'
@@ -410,22 +466,26 @@ export default function AdminOrdersPage() {
     const orderDate = new Date(order.createdAt);
     const orderDateKey = Number.isNaN(orderDate.getTime()) ? '' : orderDate.toISOString().slice(0, 10);
     const matchesDate = (!dateFrom || orderDateKey >= dateFrom) && (!dateTo || orderDateKey <= dateTo);
-    const searchableText = [
-      order.order_number,
-      order.id,
-      order.customer_name,
-      order.customer_phone,
-      order.delivery_address,
-    ].filter(Boolean).join(' ').toLowerCase();
     return matchesFilter && matchesPayment && matchesStatus && matchesRider && matchesSource && matchesDate
-      && (!normalizedSearch || searchableText.includes(normalizedSearch));
-  });
-  const selectedOrder = detailsOpen
+      && (!normalizedSearch || orderSearchIndex.get(order.id)?.includes(normalizedSearch));
+  }), [
+    dateFrom,
+    dateTo,
+    normalizedSearch,
+    orderFilter,
+    orderSearchIndex,
+    paymentFilter,
+    riderFilter,
+    sorted,
+    sourceFilter,
+    statusFilter,
+  ]);
+  const selectedOrder = useMemo(() => detailsOpen
     ? visibleOrders.find((order) => order.id === selectedOrderId) || visibleOrders[0] || null
-    : null;
-  const assignedRider = selectedOrder
+    : null, [detailsOpen, selectedOrderId, visibleOrders]);
+  const assignedRider = useMemo(() => selectedOrder
     ? riders.find((rider) => rider.id === (selectedOrder.rider_id || selectedOrder.deliveryRider?.id)) || selectedOrder.deliveryRider
-    : null;
+    : null, [riders, selectedOrder]);
 
   useEffect(() => {
     setStatusDraft(selectedOrder?.status || '');
@@ -448,11 +508,15 @@ export default function AdminOrdersPage() {
     ? new Date(value).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
     : '—';
   const orderItemCount = (order) => (order.items || []).reduce((count, item) => count + Number(item.quantity || 0), 0);
-  const sourceOptions = [...new Set(sorted.map((order) => order.source || 'Website'))];
-  const visibleSelectedCount = visibleOrders.filter((order) => selectedOrderIds.includes(order.id)).length;
+  const sourceOptions = useMemo(() => [...new Set(sorted.map((order) => order.source || 'Website'))], [sorted]);
+  const selectedOrderIdSet = useMemo(() => new Set(selectedOrderIds), [selectedOrderIds]);
+  const visibleSelectedCount = useMemo(
+    () => visibleOrders.reduce((count, order) => count + Number(selectedOrderIdSet.has(order.id)), 0),
+    [selectedOrderIdSet, visibleOrders],
+  );
   const exportOrders = () => {
     const exportSet = visibleSelectedCount
-      ? visibleOrders.filter((order) => selectedOrderIds.includes(order.id))
+      ? visibleOrders.filter((order) => selectedOrderIdSet.has(order.id))
       : visibleOrders;
     if (!exportSet.length) return;
     const columns = ['Order ID', 'Customer', 'Phone', 'Items', 'Total', 'Payment', 'Order status', 'Source', 'Rider', 'Created'];
@@ -622,6 +686,19 @@ export default function AdminOrdersPage() {
                 <Download className="h-3.5 w-3.5" />
                 Export {visibleSelectedCount ? `(${visibleSelectedCount})` : ''}
               </button>
+              {canUpdateOrders && visibleSelectedCount > 0 && (
+                <button
+                  type="button"
+                  onClick={() => handleDeleteOrders(
+                    visibleOrders.filter((order) => selectedOrderIdSet.has(order.id)),
+                  )}
+                  disabled={deletingOrderIds.length > 0}
+                  className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-red-500/30 px-3 text-xs font-semibold text-red-500 transition hover:bg-red-500/10 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  {deletingOrderIds.length > 0 ? 'Deleting…' : `Delete (${visibleSelectedCount})`}
+                </button>
+              )}
             </div>
 
             {sorted.length === 0 ? (
@@ -646,7 +723,7 @@ export default function AdminOrdersPage() {
                           <input
                             type="checkbox"
                             aria-label="Select all visible orders"
-                            checked={visibleOrders.length > 0 && visibleOrders.every((order) => selectedOrderIds.includes(order.id))}
+                            checked={visibleOrders.length > 0 && visibleSelectedCount === visibleOrders.length}
                             onChange={(event) => {
                               const visibleIds = visibleOrders.map((order) => order.id);
                               setSelectedOrderIds((current) => event.target.checked
@@ -691,7 +768,7 @@ export default function AdminOrdersPage() {
                               <input
                                 type="checkbox"
                                 aria-label={`Select order ${orderLabel(order)}`}
-                                checked={selectedOrderIds.includes(order.id)}
+                                checked={selectedOrderIdSet.has(order.id)}
                                 onChange={(event) => setSelectedOrderIds((current) => event.target.checked
                                   ? [...current, order.id]
                                   : current.filter((id) => id !== order.id))}
@@ -720,14 +797,27 @@ export default function AdminOrdersPage() {
                             <td className={`px-3 py-3 text-[10px] ${mutedTextClass}`}>{order.deliveryRider?.name || 'Unassigned'}</td>
                             <td className={`whitespace-nowrap px-3 py-3 text-[10px] ${mutedTextClass}`}>{dateTimeLabel(order.createdAt)}</td>
                             <td className="px-3 py-3">
-                              <button
-                                type="button"
-                                onClick={(event) => { event.stopPropagation(); setSelectedOrderId(order.id); setDetailsOpen(true); setSaveMessage(''); }}
-                                aria-label={`View order ${orderLabel(order)}`}
-                                className="inline-flex items-center gap-1 rounded-md border border-orange-500/30 px-2 py-1 text-[10px] font-semibold text-orange-600 hover:bg-orange-500/10"
-                              >
-                                <Eye className="h-3 w-3" /> View
-                              </button>
+                              <div className="flex items-center gap-1">
+                                <button
+                                  type="button"
+                                  onClick={(event) => { event.stopPropagation(); setSelectedOrderId(order.id); setDetailsOpen(true); setSaveMessage(''); }}
+                                  aria-label={`View order ${orderLabel(order)}`}
+                                  className="inline-flex items-center gap-1 rounded-md border border-orange-500/30 px-2 py-1 text-[10px] font-semibold text-orange-600 hover:bg-orange-500/10"
+                                >
+                                  <Eye className="h-3 w-3" /> View
+                                </button>
+                                {canUpdateOrders && (
+                                  <button
+                                    type="button"
+                                    onClick={(event) => { event.stopPropagation(); handleDeleteOrders([order]); }}
+                                    disabled={deletingOrderIds.length > 0}
+                                    aria-label={`Delete order ${orderLabel(order)}`}
+                                    className="inline-flex items-center rounded-md border border-red-500/30 p-1.5 text-red-500 hover:bg-red-500/10 disabled:cursor-not-allowed disabled:opacity-50"
+                                  >
+                                    <Trash2 className="h-3 w-3" />
+                                  </button>
+                                )}
+                              </div>
                             </td>
                           </tr>
                         );
@@ -810,6 +900,16 @@ export default function AdminOrdersPage() {
                   <a href={selectedOrder.delivery_location_url} target="_blank" rel="noreferrer" className={`inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border px-2 text-[11px] font-semibold ${isLight ? 'border-gray-200 text-gray-700' : 'border-white/10 text-gray-200'}`}>
                     <MapPin className="h-3.5 w-3.5" /> View map
                   </a>
+                )}
+                {canUpdateOrders && (
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteOrders([selectedOrder])}
+                    disabled={deletingOrderIds.length > 0}
+                    className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-red-500/30 px-2 text-[11px] font-semibold text-red-500 transition hover:bg-red-500/10 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" /> Delete order
+                  </button>
                 )}
               </div>
 

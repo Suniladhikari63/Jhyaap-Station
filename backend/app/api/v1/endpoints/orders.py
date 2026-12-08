@@ -15,6 +15,7 @@ from app.db.database import (
     fetch_delivery_rating,
     fetch_order_by_idempotency_key,
     fetch_customer_by_id,
+    delete_order,
 )
 from app.models.order import (
     OrderCreate, OrderUpdate, OrderResponse, OrderStatusUpdate, PaymentConfirmation,
@@ -187,6 +188,39 @@ def create_order(request: Request, payload: OrderCreate):
             status_code=http_status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Failed to create order: {str(e)}"
         )
+
+
+@router.delete("/{order_id}", dependencies=[Depends(require_admin_permission("orders:write"))])
+@limiter.limit(get_rate_limit("admin"))
+def delete_order_endpoint(
+    request: Request,
+    order_id: str,
+    admin: dict = Depends(get_current_admin),
+):
+    """Permanently delete an order and its directly related order records."""
+    order = fetch_order_by_id(order_id)
+    if not order:
+        raise HTTPException(
+            status_code=http_status.HTTP_404_NOT_FOUND,
+            detail=f"Order with ID '{order_id}' not found.",
+        )
+    try:
+        deleted = delete_order(order_id)
+    except Exception as exc:
+        raise HTTPException(
+            status_code=http_status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to delete order: {str(exc)}",
+        )
+    if not deleted:
+        raise HTTPException(
+            status_code=http_status.HTTP_404_NOT_FOUND,
+            detail=f"Order with ID '{order_id}' not found.",
+        )
+    record_admin_audit(admin, "deleted", "order", order_id, {
+        "order_number": order.get("order_number"),
+        "status": order.get("status"),
+    })
+    return {"message": "Order deleted successfully", "success": True, "order_id": order_id}
 
 
 @router.put("/{order_id}", response_model=OrderResponse)

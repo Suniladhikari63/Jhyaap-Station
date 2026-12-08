@@ -1,8 +1,8 @@
-import { BACKEND_API_URL as API_BASE } from '@/lib/backendBaseUrl';
+import { BACKEND_API_URL as API_BASE, fetchWithTimeout } from '@/lib/backendBaseUrl';
 
 async function request(path, options = {}) {
   const token = localStorage.getItem('nightowl_admin_token');
-  const response = await fetch(`${API_BASE}/api/v1/admin-users${path}`, {
+  const response = await fetchWithTimeout(`${API_BASE}/api/v1/admin-users${path}`, {
     ...options,
     headers: {
       'Content-Type': 'application/json',

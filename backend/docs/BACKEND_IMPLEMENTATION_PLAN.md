@@ -115,7 +115,7 @@
 - `GET /api/v1/revenue/by-category` - Revenue by category
 
 #### 1.11 Delivery Management
-**Admin Page**: `AdminDeliveryPage.tsx`
+**Admin Pages**: rider management in `AdminRidersPage.tsx`; order assignment in `AdminOrdersPage.tsx`
 **Missing Endpoints**:
 - `GET /api/v1/delivery/riders` - List all delivery riders with status
 - `GET /api/v1/delivery/active-orders` - Get active delivery orders

@@ -1,4 +1,4 @@
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { lazy, Suspense, useEffect } from 'react';
 import { AuthProvider } from './contexts/AuthContext';
 const AdminLogin = lazy(() => import('./components/admin/AdminLogin'));
@@ -19,7 +19,6 @@ const AdminFlashSalePage = lazy(() => import('./pages/admin/AdminFlashSalePage')
 const AdminCouponsPage = lazy(() => import('./pages/admin/AdminCouponsPage'));
 const AdminRevenuePage = lazy(() => import('./pages/admin/AdminRevenuePage'));
 const AdminRidersPage = lazy(() => import('./pages/admin/AdminRidersPage'));
-const AdminDeliveryPage = lazy(() => import('./pages/admin/AdminDeliveryPage'));
 const AdminPageBuilderPage = lazy(() => import('./pages/admin/AdminPageBuilderPage'));
 const AdminOperationsPage = lazy(() => import('./pages/admin/AdminOperationsPage'));
 const AdminCODWorkflowPage = lazy(() => import('./pages/admin/AdminCODWorkflowPage'));
@@ -33,6 +32,7 @@ import { useCatalogStore } from './store/catalogStore';
 
 function App() {
   const { theme } = useThemeStore();
+  const location = useLocation();
   const isLight = theme === 'light';
   const guarded = (permission, page) => (
     <ProtectedRoute requiredPermission={permission}>{page}</ProtectedRoute>
@@ -48,14 +48,24 @@ function App() {
   }, [theme]);
 
   useEffect(() => {
+    const pathname = location.pathname;
+    if (pathname !== ADMIN_BASE_PATH && !pathname.startsWith(`${ADMIN_BASE_PATH}/`)) return;
+
+    const route = pathname.slice(ADMIN_BASE_PATH.length).replace(/^\/+|\/+$/g, '');
+    const section = route.split('/')[0] || '';
     const catalog = useCatalogStore.getState();
-    catalog.fetchProducts();
-    catalog.fetchBanners();
-    catalog.fetchCampaigns();
-    catalog.fetchCategories().catch((error) => {
-      console.error('Admin category catalog could not be loaded:', error);
-    });
-  }, []);
+
+    if (['products', 'categories', 'trending', 'flash-sale', 'page-builder'].includes(section)) {
+      void catalog.fetchProducts();
+    }
+    if (['products', 'categories'].includes(section)) {
+      catalog.fetchCategories().catch((error) => {
+        console.error('Admin category catalog could not be loaded:', error);
+      });
+    }
+    if (['banners', 'page-builder'].includes(section)) void catalog.fetchBanners();
+    if (['trending', 'flash-sale'].includes(section)) void catalog.fetchCampaigns();
+  }, [location.pathname]);
 
 
   return (
@@ -79,7 +89,7 @@ function App() {
               <Route path="trending" element={guarded('marketing:write', <AdminTrendingPage />)} />
               <Route path="flash-sale" element={guarded('marketing:write', <AdminFlashSalePage />)} />
               <Route path="riders" element={guarded('riders:write', <AdminRidersPage />)} />
-              <Route path="delivery" element={<ProtectedRoute requiredPermissions={['riders:read', 'orders:read', 'orders:write']}><AdminDeliveryPage /></ProtectedRoute>} />
+              <Route path="delivery" element={<Navigate to={adminPath('orders')} replace />} />
               <Route path="revenue" element={guarded('reports:read', <AdminRevenuePage />)} />
               <Route path="sales-pos" element={guarded('orders:write', <AdminOperationsPage module="pos" />)} />
               <Route path="payments" element={guarded('payments:write', <AdminCODWorkflowPage />)} />
