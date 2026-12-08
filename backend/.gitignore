@@ -1,0 +1,11 @@
+.env
+.env.local
+.env.production
+__pycache__/
+*.pyc
+.venv/
+venv/
+.DS_Store
+*.log
+data/*.db
+data/dynamic_settings.json

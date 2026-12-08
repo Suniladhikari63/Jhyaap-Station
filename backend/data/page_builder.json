@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "theme": {
+    "accent": "#F4B63F",
+    "radius": 28,
+    "contentWidth": 1248
+  },
+  "sections": [
+    {
+      "id": "hero",
+      "type": "hero",
+      "label": "Hero banner",
+      "visible": true,
+      "settings": {
+        "minHeight": 420
+      }
+    },
+    {
+      "id": "flash-deals",
+      "type": "flash-deals",
+      "label": "Flash deals",
+      "visible": true,
+      "settings": {
+        "columns": 4
+      }
+    },
+    {
+      "id": "price-drop",
+      "type": "price-drop",
+      "label": "Tonight's Price Drop",
+      "visible": true,
+      "settings": {
+        "title": "Tonight's Price Drop",
+        "subtitle": "Special prices for a limited time",
+        "limit": 8
+      }
+    },
+    {
+      "id": "promo-banner",
+      "type": "promo-banner",
+      "label": "Cards Carousel",
+      "visible": true,
+      "settings": {
+        "banner1": {
+          "title": "Weekend Whiskey Offers",
+          "subtitle": "Discover limited-time prices on select bottles.",
+          "tag": "LIMITED TIME",
+          "image": "https://images.unsplash.com/photo-1569529465841-dfecdab7503b?auto=format&fit=crop&w=800&q=80",
+          "cta": "Shop Whiskeys",
+          "link": "category=whiskey"
+        },
+        "banner2": {
+          "title": "Cold Craft Beers",
+          "subtitle": "Explore chilled favorites for your next gathering.",
+          "tag": "CHILLED",
+          "image": "https://images.unsplash.com/photo-1608270586620-248524c67de9?auto=format&fit=crop&w=800&q=80",
+          "cta": "Shop Beers",
+          "link": "category=beer"
+        }
+      }
+    },
+    {
+      "id": "categories",
+      "type": "categories",
+      "label": "Shop by Category",
+      "visible": true,
+      "settings": {
+        "title": "Shop by Category",
+        "columns": 6
+      }
+    },
+    {
+      "id": "trending",
+      "type": "product-carousel",
+      "label": "Trending products",
+      "visible": true,
+      "settings": {
+        "columns": 4
+      }
+    },
+    {
+      "id": "new-arrivals",
+      "type": "product-carousel",
+      "label": "New arrivals",
+      "visible": true,
+      "settings": {
+        "columns": 4
+      }
+    }
+  ]
+}

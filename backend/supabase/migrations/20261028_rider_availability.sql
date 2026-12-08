@@ -1,0 +1,2 @@
+ALTER TABLE public.rider_credentials
+  ADD COLUMN IF NOT EXISTS is_available BOOLEAN NOT NULL DEFAULT TRUE;
