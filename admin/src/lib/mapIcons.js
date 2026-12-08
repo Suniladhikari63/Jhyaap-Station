@@ -61,33 +61,59 @@ export function riderStatusText(rider, destinationLabel = 'you') {
   }
 }
 
-export function riderMapHtml(rider, isLive) {
-  const firstName = rider.name && rider.name !== 'undefined' && rider.name.trim() ? rider.name.split(' ')[0] : 'Rider';
-  const statusIcon = rider.status === 'picking' ? '📦' : rider.status === 'driving' ? '🛵' : '🏪';
+export function createRiderMapMarker(rider) {
+  const name = typeof rider?.name === 'string' ? rider.name.trim() : '';
+  const firstName = name && name !== 'undefined' ? name.split(/\s+/)[0] : 'Rider';
+  const heading = Number(rider?.heading);
+  const safeHeading = Number.isFinite(heading) ? heading : 0;
+  const statusIcon = rider?.status === 'picking' ? '📦' : rider?.status === 'driving' ? '🛵' : '🏪';
 
-  return `
-    <div class="jhyaap-rider-marker" style="
-      position:absolute; transform:translate(-50%,-50%);
-      transition:left 2s linear, top 2s linear;
-      pointer-events:none; z-index:999;
-    ">
-      <div style="
-        display:flex; flex-direction:column; align-items:center; gap:2px;
-        transform:rotate(${rider.heading}deg);
-        transition:transform 0.8s ease;
-      ">
-        <img src="${BIKE_RIDER_MARKER_ICON}" width="32" height="32" alt="Rider" style="
-        "/>
-      </div>
-      <div style="
-        margin-top:-2px; transform:rotate(0deg);
-        background:rgba(15,23,42,0.92); border:1px solid rgba(56,189,248,0.4);
-        color:#fff; font-size:9px; font-weight:700; padding:1px 6px;
-        border-radius:999px; white-space:nowrap; text-align:center;
-        box-shadow:0 2px 6px rgba(0,0,0,0.3);
-      ">${statusIcon} ${firstName}</div>
-    </div>
-  `;
+  const marker = document.createElement('div');
+  marker.className = 'jhyaap-rider-marker';
+  Object.assign(marker.style, {
+    position: 'absolute',
+    transform: 'translate(-50%,-50%)',
+    transition: 'left 2s linear, top 2s linear',
+    pointerEvents: 'none',
+    zIndex: '999',
+  });
+
+  const riderGraphic = document.createElement('div');
+  Object.assign(riderGraphic.style, {
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    gap: '2px',
+    transform: `rotate(${safeHeading}deg)`,
+    transition: 'transform 0.8s ease',
+  });
+
+  const image = document.createElement('img');
+  image.src = BIKE_RIDER_MARKER_ICON;
+  image.width = 32;
+  image.height = 32;
+  image.alt = 'Rider';
+  riderGraphic.appendChild(image);
+
+  const label = document.createElement('div');
+  label.textContent = `${statusIcon} ${firstName}`;
+  Object.assign(label.style, {
+    marginTop: '-2px',
+    transform: 'rotate(0deg)',
+    background: 'rgba(15,23,42,0.92)',
+    border: '1px solid rgba(56,189,248,0.4)',
+    color: '#fff',
+    fontSize: '9px',
+    fontWeight: '700',
+    padding: '1px 6px',
+    borderRadius: '999px',
+    whiteSpace: 'nowrap',
+    textAlign: 'center',
+    boxShadow: '0 2px 6px rgba(0,0,0,0.3)',
+  });
+
+  marker.append(riderGraphic, label);
+  return marker;
 }
 
 export const RIDER_MARKER_STYLES = `

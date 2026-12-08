@@ -51,38 +51,71 @@ export function riderStatusText(rider, destinationLabel = 'you') {
   }
 }
 
-export function riderMapHtml(rider, isLive) {
-  const firstName = rider.name.split(' ')[0];
-  const pulse = isLive && (rider.status === 'driving' || rider.status === 'picking');
-  const statusIcon = rider.status === 'picking' ? '📦' : rider.status === 'driving' ? '🛵' : '🏪';
+export function createRiderMapMarker(rider, isLive) {
+  const name = typeof rider?.name === 'string' ? rider.name.trim() : '';
+  const firstName = name && name !== 'undefined' ? name.split(/\s+/)[0] : 'Rider';
+  const pulse = isLive && (rider?.status === 'driving' || rider?.status === 'picking');
+  const statusIcon = rider?.status === 'picking' ? '📦' : rider?.status === 'driving' ? '🛵' : '🏪';
 
-  return `
-    <div class="jhyaap-rider-marker" style="
-      position:absolute; transform:translate(-50%,-50%);
-      transition:left 2s linear, top 2s linear;
-      pointer-events:none; z-index:999; display:flex; flex-direction:column; align-items:center;
-    ">
-      <div style="position:relative; display:flex; align-items:center; justify-center:center;">
-        <!-- STRAIGHT & UPRIGHT Rider Character (no rotation) -->
-        <div style="
-          position:relative; z-index:10;
-          transform:scaleX(1);
-        ">
-          <img src="${DELIVERY_RIDER_MARKER_ICON}" width="52" height="52" alt="Rider" style="
-            filter:drop-shadow(0 4px 8px rgba(0,0,0,0.45));
-            ${pulse ? 'animation:jhyaap-bounce 1.2s ease-in-out infinite;' : ''}
-          "/>
-        </div>
-      </div>
-      <div style="
-        margin-top:2px; transform:rotate(0deg);
-        background:rgba(15,23,42,0.92); border:1px solid rgba(56,189,248,0.4);
-        color:#fff; font-size:10px; font-weight:700; padding:2px 8px;
-        border-radius:999px; white-space:nowrap; text-align:center;
-        box-shadow:0 2px 8px rgba(0,0,0,0.35); position:relative; z-index:20;
-      ">${statusIcon} ${firstName}</div>
-    </div>
-  `;
+  const marker = document.createElement('div');
+  marker.className = 'jhyaap-rider-marker';
+  Object.assign(marker.style, {
+    position: 'absolute',
+    transform: 'translate(-50%,-50%)',
+    transition: 'left 2s linear, top 2s linear',
+    pointerEvents: 'none',
+    zIndex: '999',
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+  });
+
+  const riderGraphic = document.createElement('div');
+  Object.assign(riderGraphic.style, {
+    position: 'relative',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+  });
+
+  const imageContainer = document.createElement('div');
+  Object.assign(imageContainer.style, {
+    position: 'relative',
+    zIndex: '10',
+    transform: 'scaleX(1)',
+  });
+
+  const image = document.createElement('img');
+  image.src = DELIVERY_RIDER_MARKER_ICON;
+  image.width = 52;
+  image.height = 52;
+  image.alt = 'Rider';
+  image.style.filter = 'drop-shadow(0 4px 8px rgba(0,0,0,0.45))';
+  if (pulse) image.style.animation = 'jhyaap-bounce 1.2s ease-in-out infinite';
+  imageContainer.appendChild(image);
+  riderGraphic.appendChild(imageContainer);
+
+  const label = document.createElement('div');
+  label.textContent = `${statusIcon} ${firstName}`;
+  Object.assign(label.style, {
+    marginTop: '2px',
+    transform: 'rotate(0deg)',
+    background: 'rgba(15,23,42,0.92)',
+    border: '1px solid rgba(56,189,248,0.4)',
+    color: '#fff',
+    fontSize: '10px',
+    fontWeight: '700',
+    padding: '2px 8px',
+    borderRadius: '999px',
+    whiteSpace: 'nowrap',
+    textAlign: 'center',
+    boxShadow: '0 2px 8px rgba(0,0,0,0.35)',
+    position: 'relative',
+    zIndex: '20',
+  });
+
+  marker.append(riderGraphic, label);
+  return marker;
 }
 
 export const RIDER_MARKER_STYLES = `

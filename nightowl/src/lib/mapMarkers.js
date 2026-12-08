@@ -1,4 +1,4 @@
-﻿import { riderMapHtml, RIDER_MARKER_STYLES } from '@/lib/mapIcons';
+import { createRiderMapMarker, RIDER_MARKER_STYLES } from '@/lib/mapIcons';
 
 let ActualRiderMapOverlay = null;
 let ActualAreaLabelOverlay = null;
@@ -23,7 +23,7 @@ function getRiderClass() {
         }
 
         this.div = document.createElement('div');
-        this.div.innerHTML = riderMapHtml(this.rider, this.isLive);
+        this.div.appendChild(createRiderMapMarker(this.rider, this.isLive));
         const panes = this.getPanes();
         panes?.overlayMouseTarget.appendChild(this.div);
       }
@@ -50,7 +50,7 @@ function getRiderClass() {
         this.rider = rider;
         this.isLive = isLive;
         if (this.div) {
-          this.div.innerHTML = riderMapHtml(rider, isLive);
+          this.div.replaceChildren(createRiderMapMarker(rider, isLive));
         }
         this.draw();
       }

@@ -9,6 +9,7 @@ from app.db.database import init_db
 from app.middleware.rate_limiter import limiter, custom_rate_limit_handler
 from app.middleware.security_headers import SecurityHeadersMiddleware
 from app.middleware.https_redirect import HTTPSRedirectMiddleware
+from app.middleware.csrf import CSRFMiddleware, normalize_origin
 from slowapi.errors import RateLimitExceeded
 
 app = FastAPI(title=settings.APP_NAME)
@@ -42,8 +43,7 @@ def on_startup():
     init_db()
 
 
-# Expand CORS for dev flexibility across admin (3000), store (5173), and developer API hub (5174/5175)
-# Also allow all localhost ports for Vite dev server (which uses dynamic ports)
+# Local development origins. Staging and production must use explicit configured origins.
 dev_origins = [
     "http://localhost:3000",
     "http://localhost:3001",
@@ -74,24 +74,34 @@ dev_origins = [
     "http://192.168.1.5:5175",
 ]
 
-# Safely append any additional production origins defined in the .env file
-env_origins = os.getenv("ALLOWED_ORIGINS")
-if env_origins:
-    dev_origins.extend([origin.strip() for origin in env_origins.split(",") if origin.strip()])
+configured_origins = []
+if settings.APP_ENV == "development":
+    configured_origins.extend(dev_origins)
+configured_origins.extend(settings.FRONTEND_ORIGIN.split(","))
+configured_origins.extend(settings.ALLOWED_ORIGINS.split(","))
 
-configured_frontend_origin = os.getenv("FRONTEND_ORIGIN")
-if configured_frontend_origin:
-    dev_origins.extend([origin.strip() for origin in configured_frontend_origin.split(",") if origin.strip()])
+allowed_origins = []
+for configured_origin in configured_origins:
+    configured_origin = configured_origin.strip()
+    if not configured_origin:
+        continue
+    normalized_origin = normalize_origin(configured_origin)
+    if normalized_origin is None:
+        raise ValueError(f"Invalid configured browser origin: {configured_origin}")
+    if normalized_origin not in allowed_origins:
+        allowed_origins.append(normalized_origin)
 
-# Keep the whitelist deterministic and avoid duplicate CORS headers.
-allowed_origins = list(dict.fromkeys(dev_origins))
+if settings.APP_ENV in {"staging", "production"} and not allowed_origins:
+    raise ValueError("Set FRONTEND_ORIGIN or ALLOWED_ORIGINS to trusted frontend origins")
+
+app.add_middleware(CSRFMiddleware, allowed_origins=set(allowed_origins))
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # Temporarily allow all origins for debugging
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=allowed_origins,
+    allow_credentials=False,
+    allow_methods=["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Accept", "Authorization", "Content-Type", "X-Requested-With", "X-Session-ID", "X-User-Role"],
 )
 
 app.include_router(api_router, prefix="/api/v1")

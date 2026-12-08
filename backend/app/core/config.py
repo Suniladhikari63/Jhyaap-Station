@@ -96,7 +96,8 @@ class Settings(BaseSettings):
 
     # --- User Limits ---
     MAX_MONTHLY_USERS: int = 500  # Maximum new users allowed per month
-    FRONTEND_ORIGIN: str = "http://localhost:5173"
+    FRONTEND_ORIGIN: str = ""
+    ALLOWED_ORIGINS: str = ""
 
 
 settings = Settings()
