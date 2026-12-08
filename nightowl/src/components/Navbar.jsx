@@ -229,13 +229,25 @@ export default function Navbar() {
           {/* LOGO */}
           <button 
             onClick={() => { setPage('home'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
-            className="shrink-0 flex items-center"
+            className="flex shrink-0 items-center gap-2 rounded-lg py-1 pr-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C9A84C]"
+            aria-label="Jhyaap Station home"
           >
-            <BrandLogo size="md" className="h-[42px] w-[42px] md:h-[72px] md:w-[72px] shadow-[0_0_14px_rgba(245,166,35,0.24)]" />
+            <BrandLogo
+              size="md"
+              className="h-[50px] w-[50px] border-[#C9A84C]/80 p-1 shadow-[0_0_0_2px_rgba(201,168,76,0.18),0_2px_10px_rgba(0,0,0,0.35)] md:h-[68px] md:w-[68px]"
+            />
+            <span
+              aria-hidden="true"
+              className={`whitespace-nowrap text-[12px] font-extrabold leading-none tracking-tight md:text-[15px] ${
+                isLight ? 'text-[#1C1410]' : 'text-white'
+              }`}
+            >
+              Jhyaap Station
+            </span>
           </button>
 
           {/* Search Input - Center */}
-          <div className="flex flex-1 justify-center px-2">
+          <div className="flex min-w-0 flex-1 justify-center px-1 md:px-2">
             <div className="relative w-full max-w-md">
               <Search className={`absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 ${isLight ? 'text-gray-400' : 'text-[#888888]'}`} />
               <input
