@@ -98,6 +98,13 @@ def test_root_route_reports_api_running():
     }
 
 
+def test_favicon_route_returns_no_content():
+    response = TestClient(main.app).get("/favicon.ico")
+
+    assert response.status_code == 204
+    assert response.content == b""
+
+
 def test_health_check_returns_not_ready_if_a_dependency_is_down(monkeypatch):
     async def unavailable_database(_function):
         raise RuntimeError("database unavailable")

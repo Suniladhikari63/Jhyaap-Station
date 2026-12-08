@@ -11,7 +11,9 @@ FastAPI + Supabase (Postgres) backend for the Jhyaap Station liquor delivery pla
 4. Run the dev server: `uvicorn app.main:app --reload`
 
 ## Health check
-- `GET /health`
+- `GET /` returns API status and the health-check path.
+- `GET /health` checks database and Redis readiness.
+- `GET /favicon.ico` returns `204 No Content`; this API does not serve a browser favicon.
 
 ## Render deployment
 When Render's root directory is the repository root, use:
