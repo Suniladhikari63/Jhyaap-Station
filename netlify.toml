@@ -1,9 +1,9 @@
 [build]
-  command = "npm run build:all"
+  command = "node scripts/build-all.mjs"
   publish = "dist"
 
 [build.environment]
-  NODE_VERSION = "20"
+  NODE_VERSION = "22.12"
 
 # Admin panel is a separate SPA served under /admin.
 # Its router lives under /station/night-desk, so both prefixes must resolve to it.

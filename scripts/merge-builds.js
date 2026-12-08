@@ -8,14 +8,14 @@ if (!fs.existsSync(distDir)) {
 }
 
 // Copy nightowl build to dist/
-const nightowlDist = path.join(__dirname, '../nightowl/dist');
+const nightowlDist = path.join(__dirname, '../frontend/nightowl/dist');
 if (fs.existsSync(nightowlDist)) {
   copyDirectory(nightowlDist, distDir);
   console.log('✅ Copied nightowl build to dist/');
 }
 
 // Create admin directory and copy admin build
-const adminDist = path.join(__dirname, '../admin/dist');
+const adminDist = path.join(__dirname, '../frontend/admin/dist');
 const adminTargetDir = path.join(distDir, 'admin');
 if (fs.existsSync(adminDist)) {
   if (!fs.existsSync(adminTargetDir)) {
@@ -26,7 +26,7 @@ if (fs.existsSync(adminDist)) {
 }
 
 // Create rider directory and copy rider build
-const riderDist = path.join(__dirname, '../rider-panel/dist');
+const riderDist = path.join(__dirname, '../frontend/rider-panel/dist');
 const riderTargetDir = path.join(distDir, 'rider');
 if (fs.existsSync(riderDist)) {
   if (!fs.existsSync(riderTargetDir)) {

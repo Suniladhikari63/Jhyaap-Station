@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const root = resolve(import.meta.dirname, '..');
-const appRoot = resolve(root, 'nightowl');
+const appRoot = resolve(root, 'frontend/nightowl');
 const distRoot = resolve(appRoot, 'dist');
 const preview = spawn(process.execPath, [
   resolve(appRoot, 'node_modules/vite/bin/vite.js'),

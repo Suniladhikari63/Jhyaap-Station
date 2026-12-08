@@ -4,11 +4,11 @@ import { pathToFileURL } from 'node:url';
 
 const root = resolve(import.meta.dirname, '..');
 const preview = spawn(process.execPath, [
-  resolve(root, 'nightowl/node_modules/vite/bin/vite.js'),
+  resolve(root, 'frontend/nightowl/node_modules/vite/bin/vite.js'),
   'preview',
   '--host', '127.0.0.1',
   '--port', '4173',
-], { cwd: resolve(root, 'nightowl'), stdio: ['ignore', 'pipe', 'pipe'] });
+], { cwd: resolve(root, 'frontend/nightowl'), stdio: ['ignore', 'pipe', 'pipe'] });
 
 const stopPreview = () => preview.kill();
 process.on('exit', stopPreview);
@@ -24,7 +24,7 @@ try {
     await new Promise((resolvePromise) => setTimeout(resolvePromise, 250));
   }
 
-  const { chromium } = await import(pathToFileURL(resolve(root, 'nightowl/node_modules/playwright/index.mjs')).href);
+  const { chromium } = await import(pathToFileURL(resolve(root, 'frontend/nightowl/node_modules/playwright/index.mjs')).href);
   const browser = await chromium.launch({ headless: true });
   const page = await browser.newPage({
     viewport: { width: 390, height: 844 },

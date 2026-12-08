@@ -117,6 +117,15 @@ def on_startup():
 app.include_router(api_router, prefix="/api/v1")
 
 
+@app.get("/")
+async def root():
+    return {
+        "status": "running",
+        "service": settings.APP_NAME,
+        "health": "/health",
+    }
+
+
 @app.get("/health")
 async def health_check():
     checks = {"database": "ok", "redis": "ok"}

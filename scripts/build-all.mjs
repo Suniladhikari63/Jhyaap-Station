@@ -4,9 +4,9 @@ import { resolve } from 'node:path';
 
 const root = resolve(import.meta.dirname, '..');
 const projects = [
-  ['nightowl', 'nightowl/vite.config.js'],
-  ['admin', 'admin/vite.config.js'],
-  ['rider-panel', 'rider-panel/vite.config.js'],
+  ['nightowl', 'frontend/nightowl'],
+  ['admin', 'frontend/admin'],
+  ['rider-panel', 'frontend/rider-panel'],
 ];
 
 const [major, minor] = process.versions.node.split('.').map(Number);
@@ -15,16 +15,17 @@ if (major < 22 || (major === 22 && minor < 12)) {
   process.exit(1);
 }
 
-for (const [name, config] of projects) {
-  const vite = resolve(root, name, 'node_modules', 'vite', 'bin', 'vite.js');
+for (const [name, projectPath] of projects) {
+  const projectRoot = resolve(root, projectPath);
+  const vite = resolve(projectRoot, 'node_modules', 'vite', 'bin', 'vite.js');
   if (!existsSync(vite)) {
-    console.error(`Missing ${name} dependencies. Install them in ${name} before building.`);
+    console.error(`Missing ${name} dependencies. Install them in ${projectPath} before building.`);
     process.exit(1);
   }
 
   console.log(`\nBuilding ${name}...`);
-  const result = spawnSync(process.execPath, [vite, 'build', '--config', resolve(root, config)], {
-    cwd: resolve(root, name),
+  const result = spawnSync(process.execPath, [vite, 'build', '--config', resolve(projectRoot, 'vite.config.js')], {
+    cwd: projectRoot,
     stdio: 'inherit',
   });
   if (result.status !== 0) process.exit(result.status ?? 1);

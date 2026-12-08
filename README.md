@@ -1,14 +1,15 @@
 # Jhyaap Station
 
-Delivery platform for a liquor store. It is split into a few apps that talk to one FastAPI backend:
+Delivery platform for a liquor store. Frontend apps live under `frontend/` and talk to the FastAPI backend:
 
-- `nightowl/` the customer app (browse products, cart, delivery map, chatbot, reviews)
-- `admin/` admin panel for products, orders and riders
-- `rider-panel/` the app riders use to see and follow deliveries
+- `frontend/nightowl/` customer app (browse products, cart, delivery map, chatbot, reviews)
+- `frontend/admin/` admin panel for products, orders and riders
+- `frontend/rider-panel/` the app riders use to see and follow deliveries
 - `API/` a smaller React + Firebase client
+- `shared/` shared frontend utilities and styles
 - `backend/` FastAPI server using Supabase/Postgres
 
-Frontends are React with Vite and Tailwind. The root `netlify.toml` is for deploying them.
+Frontends are React with Vite and Tailwind. The root `netlify.toml` deploys the customer, admin, and rider apps together.
 
 ## Running it locally
 
@@ -30,7 +31,7 @@ uvicorn app.main:app --reload --port 8001
 
 `http://127.0.0.1:8001/health` should respond if it worked.
 
-For each frontend (`nightowl`, `admin`, `rider-panel`) put a `.env` in its folder. nightowl and admin need:
+For each frontend (`frontend/nightowl`, `frontend/admin`, `frontend/rider-panel`) put a `.env` in its folder. Nightowl and admin need:
 
 ```
 VITE_BACKEND_API_URL=http://127.0.0.1:8001
@@ -40,9 +41,9 @@ VITE_API_BASE_URL=http://127.0.0.1:8001
 rider-panel needs `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`. Then:
 
 ```bash
-cd nightowl
+cd frontend/nightowl
 npm install
 npm run dev
 ```
 
-`npm run build:all` from the root builds all three frontends together.
+`node scripts/build-all.mjs` from the repository root builds the customer, admin, and rider apps together.

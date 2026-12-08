@@ -19,21 +19,21 @@ node scripts/build-all.mjs
 ## Required Environment Variables
 
 ### Nightowl (Customer App)
-Create `.env` file in `nightowl/` directory:
+Create `.env` file in `frontend/nightowl/` directory:
 ```env
 VITE_BACKEND_API_URL=http://127.0.0.1:8001
 VITE_API_BASE_URL=http://127.0.0.1:8001
 ```
 
 ### Admin Panel
-Create `.env` file in `admin/` directory:
+Create `.env` file in `frontend/admin/` directory:
 ```env
 VITE_BACKEND_API_URL=http://127.0.0.1:8001
 VITE_API_BASE_URL=http://127.0.0.1:8001
 ```
 
 ### Rider Panel
-Create `.env` file in `rider-panel/` directory:
+Create `.env` file in `frontend/rider-panel/` directory:
 ```env
 VITE_SUPABASE_URL=your_supabase_url
 VITE_SUPABASE_ANON_KEY=your_supabase_anon_key

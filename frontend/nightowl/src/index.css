@@ -1,0 +1,264 @@
+@import "../../../shared/ui-mode.css";
+
+@layer base {
+  :root {
+    --safe-area-top: env(safe-area-inset-top, 0px);
+    --safe-area-bottom: env(safe-area-inset-bottom, 0px);
+    --jhyaap-bg: #11100f;
+    --jhyaap-surface: #1b1917;
+    --jhyaap-surface-high: #25211e;
+    --jhyaap-border: rgba(255,255,255,.12);
+    --jhyaap-gold: #f4b63f;
+    --jhyaap-gold-hover: #ffd27a;
+    --jhyaap-on-surface: #f7f1e8;
+    --jhyaap-muted: #b8aea2;
+  }
+}
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body {
+  overflow-x: hidden;
+  width: 100%;
+  max-width: 100vw;
+  margin: 0;
+  padding: 0;
+}
+
+html, body, #root {
+  min-height: 100%;
+}
+
+body {
+  min-height: 100dvh;
+}
+
+@layer base {
+  body {
+    font-family: Inter, system-ui, -apple-system, sans-serif;
+    background: var(--jhyaap-bg);
+    color: var(--jhyaap-on-surface);
+    -webkit-font-smoothing: antialiased;
+  }
+}
+
+.theme-transition-disabled *,
+.theme-transition-disabled *::before,
+.theme-transition-disabled *::after {
+  transition: none !important;
+}
+
+@layer components {
+  /* Leaflet Map overrides for Top-Notch UI */
+  .leaflet-container {
+    background: #0A0A0A !important;
+    font-family: inherit !important;
+  }
+  .nightowl-map-marker { background: transparent; border: 0; }
+  .nightowl-store-pin { border-radius: 999px; padding: 5px 10px; color: #fff; font-size: 11px; font-weight: 700; white-space: nowrap; background: #16a34a; box-shadow: 0 3px 10px rgba(0,0,0,.35); }
+  .nightowl-destination-pin { position: relative; width: 28px; height: 28px; border: 3px solid #fff; border-radius: 50% 50% 50% 0; background: #dc2626; box-shadow: 0 3px 10px rgba(0,0,0,.45); transform: rotate(-45deg); }
+  .nightowl-destination-pin::after { content: ''; position: absolute; width: 8px; height: 8px; top: 7px; left: 7px; border-radius: 50%; background: #fff; }
+  .leaflet-marker-icon {
+    /* This makes the motorcycle GLIDE smoothly when GPS updates, rather than teleporting */
+    transition: transform 1.5s linear !important;
+  }
+  
+  .glass-panel {
+    @apply bg-night-950/80 backdrop-blur-md border border-white/10 shadow-xl;
+  }
+  .panel {
+    @apply rounded-[28px] backdrop-blur-xl border;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.24);
+  }
+  a { color: var(--brand-primary); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .btn-primary {
+    @apply min-h-11 rounded-xl bg-[#C9A84C] px-[28px] py-[12px] font-bold text-black
+             transition-colors duration-200
+             hover:bg-[#D9B85C] active:scale-[0.98];
+  }
+  .btn-secondary {
+    @apply min-h-11 rounded-xl border-[1.5px] border-[#C9A84C] bg-transparent px-[28px] py-[12px] font-bold
+           text-[#C9A84C] transition-all duration-200
+           hover:bg-[#C9A84C]/10 active:scale-[0.98];
+  }
+  .input-field {
+    @apply min-h-12 rounded-2xl border border-white/10 bg-white/5 px-4 py-2 text-white
+           placeholder:text-night-500 focus:border-gold-primary/50 focus:outline-none;
+  }
+
+  .material-card {
+    @apply rounded-[28px] border border-white/10 bg-white/[0.045] shadow-[0_12px_32px_rgba(0,0,0,0.18)];
+  }
+
+  .material-icon-button {
+    @apply inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-white/10 bg-white/[0.06] transition-colors hover:bg-white/[0.12] active:scale-95;
+  }
+}
+
+@layer utilities {
+  @keyframes pulseRing {
+    0% {
+      transform: scale(0.8);
+      opacity: 0.8;
+    }
+    50% {
+      transform: scale(1.2);
+      opacity: 0.4;
+    }
+    100% {
+      transform: scale(0.8);
+      opacity: 0.8;
+    }
+  }
+
+  @keyframes driveWobble {
+    0%, 100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(0);
+    }
+  }
+
+  .animate-ping {
+    animation: pulseRing 1.5s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  }
+
+  .animate-drive-wobble {
+    animation: none;
+  }
+
+  /* Rider marker rotation with hardware acceleration */
+  .custom-leaflet-marker-rider {
+    pointer-events: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .animate-ping {
+      animation: none;
+    }
+    
+    .animate-drive-wobble {
+      animation: none;
+    }
+  }
+
+  .hide-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .hide-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .custom-scrollbar::-webkit-scrollbar {
+    width: 4px;
+  }
+  .custom-scrollbar::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .custom-scrollbar::-webkit-scrollbar-thumb {
+    background: #2A2A2A;
+    border-radius: 10px;
+  }
+  .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: #C9A84C;
+  }
+  .custom-cart-scrollbar::-webkit-scrollbar {
+    width: 5px;
+  }
+  .custom-cart-scrollbar::-webkit-scrollbar-track {
+    background: rgba(15, 11, 8, 0.4);
+    border-radius: 10px;
+  }
+  .custom-cart-scrollbar::-webkit-scrollbar-thumb {
+    background: rgba(201, 168, 76, 0.5);
+    border-radius: 10px;
+    border: 1px solid rgba(201, 168, 76, 0.2);
+  }
+  .custom-cart-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: rgba(201, 168, 76, 0.8);
+  }
+}
+
+html[data-theme='light'] {
+  color-scheme: light;
+}
+
+html[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+:is(button, input, select, textarea) {
+  font-family: inherit;
+}
+
+:is(button, select, [role='button']) {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:disabled,
+[role='button'][aria-disabled='true'] {
+  cursor: not-allowed;
+  opacity: .68;
+}
+
+html[data-theme='light'] :is(input:not([type='checkbox']):not([type='radio']):not([type='file']), select, textarea) {
+  border-color: #94a3b8 !important;
+  background-color: #fff !important;
+  color: #172033 !important;
+  color-scheme: light;
+}
+
+html[data-theme='dark'] :is(input:not([type='checkbox']):not([type='radio']):not([type='file']), select, textarea) {
+  border-color: #655b4f;
+  background-color: #22252d;
+  color: #f7f1e8;
+  color-scheme: dark;
+}
+
+:is(input, textarea)::placeholder {
+  color: var(--jhyaap-placeholder, #526074) !important;
+  opacity: 1;
+}
+
+select option {
+  background-color: var(--jhyaap-control-bg, #fff);
+  color: var(--jhyaap-control-text, #172033);
+}
+
+html[data-theme='light'] :is(button, a, input, select, textarea, [role='button']):focus-visible {
+  outline: 3px solid #805b0b;
+  outline-offset: 2px;
+}
+
+html[data-theme='dark'] :is(button, a, input, select, textarea, [role='button']):focus-visible {
+  outline-color: #ffd27a;
+}
+
+html[data-theme='light'] .text-gray-300,
+html[data-theme='light'] .text-gray-400,
+html[data-theme='light'] .text-gray-500 {
+  color: #475569 !important;
+}
+
+html[data-theme='light'] [class*='text-[#C9A84C]'],
+html[data-theme='light'] [class*='text-[#F4B63F]'] {
+  color: #805b0b !important;
+}
+
+html[data-theme='light'] [class*='border-white/10'],
+html[data-theme='light'] [class*='border-white/[0.06]'],
+html[data-theme='light'] [class*='border-white/[0.07]'] {
+  border-color: #cbd5e1 !important;
+}
+
+html[data-theme='light'] :is([class*='bg-white/5'], [class*='bg-white/10'], [class*='bg-white/[0.03]'], [class*='bg-white/[0.04]'], [class*='bg-white/[0.06]']) {
+  background-color: #f1f5f9 !important;
+}

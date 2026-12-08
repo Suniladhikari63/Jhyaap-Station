@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pytest
 from fastapi import HTTPException, UploadFile
+from fastapi.testclient import TestClient
 from fastapi.responses import FileResponse
 from starlette.datastructures import Headers
 from redis.exceptions import RedisError
@@ -84,6 +85,17 @@ def test_health_check_reports_available_dependencies(monkeypatch):
 
     assert response["status"] == "ok"
     assert response["checks"] == {"database": "ok", "redis": "ok"}
+
+
+def test_root_route_reports_api_running():
+    response = TestClient(main.app).get("/")
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "status": "running",
+        "service": settings.APP_NAME,
+        "health": "/health",
+    }
 
 
 def test_health_check_returns_not_ready_if_a_dependency_is_down(monkeypatch):

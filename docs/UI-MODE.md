@@ -13,7 +13,7 @@ For example, in PowerShell:
 
 ```powershell
 $env:VITE_UI_MODE = "legacy"
-npm --prefix nightowl run dev
+npm --prefix frontend/nightowl run dev
 ```
 
 The mode changes presentation tokens only. It does not change routes,

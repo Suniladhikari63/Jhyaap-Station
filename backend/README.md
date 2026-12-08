@@ -12,3 +12,8 @@ FastAPI + Supabase (Postgres) backend for the Jhyaap Station liquor delivery pla
 
 ## Health check
 - `GET /health`
+
+## Render deployment
+When Render's root directory is the repository root, use:
+- Build command: `pip install -r requirements.txt`
+- Start command: `cd backend && uvicorn app.main:app --host 0.0.0.0 --port $PORT`
