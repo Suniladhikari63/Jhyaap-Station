@@ -16,18 +16,14 @@ import './RiderMarker.css';
  * rider marker move + rotate immediately.
  *
  * Props:
- *   orderId     order to track (optional)
  *   rider       live rider object: { lat, lng, heading } (optional; overrides demo)
  */
 export default function CustomerTrackingMap({
-  orderId,
   rider,
   height = '70vh',
 }) {
   const containerRef = useRef(null);
   const mapRef = useRef(null);
-  const markerRef = useRef(null);
-  const cancelRef = useRef(null);
 
   const [riderPos, setRiderPos] = useState(() =>
     rider ? { lat: rider.lat, lng: rider.lng, heading: rider.heading || 0 }

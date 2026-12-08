@@ -143,6 +143,7 @@ export default function App() {
             setApiCon('failed');
             setSupabaseCon('failed');
             setDbCon('failed');
+            addLog(`CONNECTION FAILURE: ${err instanceof Error ? err.message : String(err)}`, 'error');
             addLog('CONNECTION FAILURE: Dev console failed to contact 127.0.0.1:8000 API server.', 'error');
             addLog('Please verify that the FastAPI backend server is running: `uvicorn app.main:app --reload`', 'error');
             setToast({

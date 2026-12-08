@@ -65,7 +65,6 @@ export function createRiderDivIcon({
   bearing = 0,
   showYouLabel = true,
   imageUrl = RIDER_IMAGE_URL,
-  isDriving = false,
 } = {}) {
   const rotation = bearingToIconRotation(bearing);
   const youLabel = showYouLabel ? `<div class="you-label">YOU</div>` : '';
@@ -146,7 +145,9 @@ export function updateRiderPosition(map, marker, newLat, newLng, bearing, opts =
       frameId = requestAnimationFrame(step);
     } else {
       setRiderBearing(marker, endBearing);
-      onComplete && onComplete({ lat: to.lat, lng: to.lng, bearing: endBearing });
+      if (onComplete) {
+        onComplete({ lat: to.lat, lng: to.lng, bearing: endBearing });
+      }
     }
   };
 

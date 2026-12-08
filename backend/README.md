@@ -12,3 +12,6 @@ FastAPI + Supabase (Postgres) backend for the Jhyaap Station liquor delivery pla
 
 ## Health check
 - `GET /health`
+
+## Tests
+Run the backend test suite from this directory with `python -m pytest`.
