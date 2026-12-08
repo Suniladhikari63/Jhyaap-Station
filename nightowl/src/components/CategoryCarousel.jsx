@@ -45,7 +45,7 @@ export default function CategoryCarousel({
           {actionLabel && onAction && (
             <button
               onClick={onAction}
-              className="mr-1.5 md:mr-2 hidden text-xs md:text-sm font-medium text-[#C9A84C] hover:text-[#F5A623] sm:block"
+              className="mr-1.5 md:mr-2 hidden text-xs md:text-sm font-medium text-[#C9A84C] hover:text-[#C9A84C] sm:block"
             >
               {actionLabel}
             </button>

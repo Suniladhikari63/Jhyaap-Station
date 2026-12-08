@@ -11,8 +11,8 @@ function loadTheme() {
   } catch {
     // Ignore errors
   }
-  // Default to light theme (white)
-  return 'light';
+  // Default to the brand's dark theme
+  return 'dark';
 }
 
 function disableThemeTransitions() {

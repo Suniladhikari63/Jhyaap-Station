@@ -1,5 +1,5 @@
 ﻿import { useState, useRef, useEffect } from 'react';
-import { Bot, MessageCircle, Send, X, Sparkles } from 'lucide-react';
+import { MessageCircle, Send, X } from 'lucide-react';
 import { useCatalogStore } from '@/store/catalogStore';
 import { useOrdersStore } from '@/store/ordersStore';
 import { useAuthStore } from '@/store/authStore';
@@ -13,7 +13,7 @@ const WELCOME = {
   id: 'welcome',
   role: 'assistant',
   content:
-    "Hey! I'm Jhyaap Station AI 👋 - ask about our store location, Google Maps, live tracking, delivery, loyalty points, or Instagram.",
+    "Namaste 🙏 Ask about delivery areas, opening hours, your order, or what's in stock. For anything urgent, tap WhatsApp below and a person will reply.",
   createdAt: new Date().toISOString(),
 };
 
@@ -92,7 +92,7 @@ export default function AiChatbot() {
             isLight ? 'border-gray-200 bg-gray-50' : 'border-white/10 bg-night-900'
           }`}>
             <div>
-              <p className={`text-[11px] font-semibold ${isLight ? 'text-gray-900' : 'text-night-200'}`}>Jhyaap Station AI</p>
+              <p className={`text-[11px] font-semibold ${isLight ? 'text-gray-900' : 'text-night-200'}`}>Jhyaap Station Help</p>
               <p className={`flex items-center gap-0.5 text-[7px] text-green-500`}>
                 <span className="h-1 w-1 rounded-full bg-green-500" />
                 Online · orders &amp; tracking
@@ -368,10 +368,10 @@ export default function AiChatbot() {
             ? 'border-[#C9A84C] bg-gray-100 hover:border-[#C9A84C]/60' 
             : 'border-gold-primary bg-[#1C1410] hover:border-gold-primary/60'
         }`}
-        aria-label="Open AI chat"
+        aria-label="Open help chat"
       >
         <span className="flex h-8 w-8 items-center justify-center rounded-full bg-gold-primary/10 text-gold-primary transition-all group-hover:bg-gold-primary group-hover:text-black md:h-10 md:w-10">
-          {open ? <X className="h-4 w-4" /> : <Sparkles className="h-4 w-4" />}
+          {open ? <X className="h-4 w-4" /> : <MessageCircle className="h-4 w-4" />}
         </span>
       </button>
     </div>

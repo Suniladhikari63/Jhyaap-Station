@@ -60,7 +60,7 @@ export default function ProductCard({ product, viewMode = 'grid' }) {
         viewMode === 'list' ? 'w-full h-[100px] sm:h-[110px] md:h-[140px] lg:h-[160px] rounded-t-[12px]' : 'h-[130px] sm:h-[110px] lg:h-[180px] rounded-t-[14px]'
       }`}>
         {discount > 0 && (
-          <span className="absolute top-2 left-2 z-10 bg-gradient-to-r from-[#F5A623] to-[#E8941F] text-black text-[8px] sm:text-[7px] font-bold px-1.5 py-0.5 rounded-[4px] shadow-lg shadow-orange-500/30 uppercase tracking-wide">
+          <span className="absolute top-2 left-2 z-10 bg-gradient-to-r from-[#C9A84C] to-[#B8952F] text-black text-[8px] sm:text-[7px] font-bold px-1.5 py-0.5 rounded-[4px] shadow-lg shadow-orange-500/30 uppercase tracking-wide">
             {discount}% OFF
           </span>
         )}
@@ -126,7 +126,7 @@ export default function ProductCard({ product, viewMode = 'grid' }) {
         {quantity <= 0 ? (
           <button
             onClick={handleAddToCart}
-            className={`flex items-center justify-center gap-1 rounded-[6px] bg-gradient-to-r from-[#F5A623] to-[#E8941F] py-[5px] text-[9px] sm:text-[9px] font-bold uppercase tracking-[0.05em] text-black transition-all hover:from-[#FFB84D] hover:to-[#F5A623] hover:shadow-lg hover:shadow-orange-500/30 active:scale-95 ${
+            className={`flex items-center justify-center gap-1 rounded-[6px] bg-gradient-to-r from-[#C9A84C] to-[#B8952F] py-[5px] text-[9px] sm:text-[9px] font-bold uppercase tracking-[0.05em] text-black transition-all hover:from-[#FFB84D] hover:to-[#C9A84C] hover:shadow-lg hover:shadow-orange-500/30 active:scale-95 ${
               viewMode === 'list' ? 'mt-1.5 w-auto px-4 py-1.5' : 'mt-1 w-full sm:mt-2 sm:py-[7px] lg:mt-3 lg:py-2.5 lg:text-[12px]'
             }`}
           >
@@ -138,7 +138,7 @@ export default function ProductCard({ product, viewMode = 'grid' }) {
         ) : (
           <div
             onClick={(e) => e.stopPropagation()}
-            className={`flex items-center justify-between rounded-[6px] border border-[#F5A623]/40 shadow-inner ${
+            className={`flex items-center justify-between rounded-[6px] border border-[#C9A84C]/40 shadow-inner ${
               isLight ? 'bg-gray-100' : 'bg-[#0D0D0D]'
             } ${
               viewMode === 'list' ? 'mt-1.5 px-2 py-[4px] w-auto' : 'mt-1 px-2 py-[5px] sm:mt-2 sm:px-1.5 sm:py-[6px] lg:mt-3 lg:px-2.5 lg:py-[7px]'

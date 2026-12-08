@@ -538,7 +538,7 @@ export default function CustomerDashboardPage() {
                         />
                         <button
                           onClick={handleSaveName}
-                          className="rounded-xl bg-[#F5A623] px-3 py-2 text-night-950 font-bold hover:bg-[#F5A623]/90 transition-colors"
+                          className="rounded-xl bg-[#C9A84C] px-3 py-2 text-night-950 font-bold hover:bg-[#C9A84C]/90 transition-colors"
                           aria-label="Save name"
                         >
                           <Check className="h-4 w-4" />
@@ -559,7 +559,7 @@ export default function CustomerDashboardPage() {
                         <p className={`font-medium text-sm md:text-base ${isLight ? 'text-gray-900' : 'text-white'}`}>{user.name}</p>
                         <button
                           onClick={() => setEditingName(true)}
-                          className={`rounded-lg p-2 transition-colors hover:text-[#F5A623] ${isLight ? 'text-gray-400 hover:bg-gray-100' : 'text-night-300 hover:bg-white/5'}`}
+                          className={`rounded-lg p-2 transition-colors hover:text-[#C9A84C] ${isLight ? 'text-gray-400 hover:bg-gray-100' : 'text-night-300 hover:bg-white/5'}`}
                           aria-label="Edit name"
                         >
                           <Edit2 className="h-4 w-4" />
@@ -584,7 +584,7 @@ export default function CustomerDashboardPage() {
                         </div>
                         <button
                           onClick={handleSavePhone}
-                          className="rounded-xl bg-[#F5A623] px-3 py-2 text-night-950 font-bold hover:bg-[#F5A623]/90 transition-colors"
+                          className="rounded-xl bg-[#C9A84C] px-3 py-2 text-night-950 font-bold hover:bg-[#C9A84C]/90 transition-colors"
                           aria-label="Save phone"
                         >
                           <Check className="h-4 w-4" />
@@ -613,7 +613,7 @@ export default function CustomerDashboardPage() {
                         </div>
                         <button
                           onClick={() => setEditingPhone(true)}
-                          className={`rounded-lg p-2 transition-colors hover:text-[#F5A623] ${isLight ? 'text-gray-400 hover:bg-gray-100' : 'text-night-300 hover:bg-white/5'}`}
+                          className={`rounded-lg p-2 transition-colors hover:text-[#C9A84C] ${isLight ? 'text-gray-400 hover:bg-gray-100' : 'text-night-300 hover:bg-white/5'}`}
                           aria-label="Edit phone"
                         >
                           <Edit2 className="h-4 w-4" />
@@ -635,7 +635,7 @@ export default function CustomerDashboardPage() {
                         />
                         <button
                           onClick={handleSaveEmail}
-                          className="rounded-xl bg-[#F5A623] px-3 py-2 text-night-950 font-bold hover:bg-[#F5A623]/90 transition-colors"
+                          className="rounded-xl bg-[#C9A84C] px-3 py-2 text-night-950 font-bold hover:bg-[#C9A84C]/90 transition-colors"
                           aria-label="Save email"
                         >
                           <Check className="h-4 w-4" />
@@ -656,7 +656,7 @@ export default function CustomerDashboardPage() {
                         <p className={`font-medium break-all ${isLight ? 'text-gray-900' : 'text-white'}`}>{user.email}</p>
                         <button
                           onClick={() => setEditingEmail(true)}
-                          className={`rounded-lg p-2 transition-colors hover:text-[#F5A623] ${isLight ? 'text-gray-400 hover:bg-gray-100' : 'text-night-300 hover:bg-white/5'}`}
+                          className={`rounded-lg p-2 transition-colors hover:text-[#C9A84C] ${isLight ? 'text-gray-400 hover:bg-gray-100' : 'text-night-300 hover:bg-white/5'}`}
                           aria-label="Edit email"
                         >
                           <Edit2 className="h-4 w-4" />
@@ -667,7 +667,7 @@ export default function CustomerDashboardPage() {
                         <p className="font-medium text-[#555555] italic">Not added</p>
                         <button
                           onClick={() => setEditingEmail(true)}
-                          className="text-[#F5A623] font-semibold hover:underline"
+                          className="text-[#C9A84C] font-semibold hover:underline"
                         >
                           + Add email
                         </button>
@@ -681,7 +681,7 @@ export default function CustomerDashboardPage() {
                       <p className={`font-medium tracking-widest ${isLight ? 'text-gray-900' : 'text-white'}`}>••••••••</p>
                       <button
                         onClick={handleOpenPasswordModal}
-                        className="text-[#F5A623] font-semibold hover:underline"
+                        className="text-[#C9A84C] font-semibold hover:underline"
                       >
                         Change password
                       </button>
@@ -732,7 +732,7 @@ export default function CustomerDashboardPage() {
                             aria-label={`Toggle ${t.label} notifications`}
                             onClick={() => t.set(!t.value)}
                             className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${
-                              t.value ? 'bg-[#F5A623]' : 'bg-night-700'
+                              t.value ? 'bg-[#C9A84C]' : 'bg-night-700'
                             }`}
                           >
                             <span

@@ -54,7 +54,7 @@ export async function getChatbotReply(message, context) {
   const greeting = context.userName ? context.userName.split(' ')[0] : 'there';
 
     if (!text) {
-      return `Hey ${greeting}! I'm Jhyaap Station AI — ask me about our location, orders, delivery, loyalty points, or product picks.`;
+      return `Hey ${greeting}! I'm the Jhyaap Station help desk — ask about our location, orders, delivery, loyalty points, or product picks.`;
   }
 
   if (matchAny(text, ['hi', 'hello', 'hey', 'namaste', 'help'])) {

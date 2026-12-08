@@ -200,7 +200,7 @@ export default function ProductDetailPage() {
                   <button
                     onClick={() => quantity > 0 ? setPage('cart') : addItem(product)}
                     disabled={!product.inStock}
-                    className="flex-1 bg-gradient-to-r from-[#F5A623] to-[#E8941F] text-black h-[30px] md:h-[48px] rounded-xl flex items-center justify-center gap-1.5 font-black uppercase text-[7px] md:text-[11px] tracking-widest transition-all hover:from-[#FFB84D] hover:to-[#F5A623] active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed"
+                    className="flex-1 bg-gradient-to-r from-[#C9A84C] to-[#B8952F] text-black h-[30px] md:h-[48px] rounded-xl flex items-center justify-center gap-1.5 font-black uppercase text-[7px] md:text-[11px] tracking-widest transition-all hover:from-[#FFB84D] hover:to-[#C9A84C] active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed"
                   >
                     {quantity > 0 ? <ChevronRight className="h-2 w-2 md:h-4 md:w-4" /> : <ShoppingCart className="h-2 w-2 md:h-4 md:w-4" />}
                     {quantity > 0 ? 'My cart' : 'Add to Cart'}

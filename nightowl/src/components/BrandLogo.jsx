@@ -14,7 +14,7 @@ export default function BrandLogo({ size = 'md', className = '' }) {
 
   return (
     <span
-      className={`inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full border-[1.5px] border-[#F5A623]/40 p-0.5 bg-[#0A0A0A] ${box} ${className}`}
+      className={`inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full border-[1.5px] border-[#C9A84C]/40 p-0.5 bg-[#0A0A0A] ${box} ${className}`}
     >
       <img
         src={src}
