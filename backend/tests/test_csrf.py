@@ -46,6 +46,16 @@ class CSRFMiddlewareTests(unittest.TestCase):
         response = self.dispatch("POST", {"origin": "https://store.example.com"})
         self.assertEqual(response.status_code, 200)
 
+    def test_allows_cross_site_mutation_from_trusted_origin(self):
+        response = self.dispatch(
+            "POST",
+            {
+                "origin": "https://store.example.com",
+                "sec-fetch-site": "cross-site",
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+
     def test_allows_mutation_with_trusted_referer(self):
         response = self.dispatch("POST", {"referer": "https://store.example.com/checkout"})
         self.assertEqual(response.status_code, 200)
@@ -58,8 +68,14 @@ class CSRFMiddlewareTests(unittest.TestCase):
         response = self.dispatch("POST", {"origin": "https://store.example.com/checkout"})
         self.assertEqual(response.status_code, 403)
 
-    def test_rejects_cross_site_fetch_metadata(self):
-        response = self.dispatch("PUT", {"sec-fetch-site": "cross-site"})
+    def test_rejects_cross_site_fetch_metadata_from_untrusted_origin(self):
+        response = self.dispatch(
+            "PUT",
+            {
+                "origin": "https://attacker.example",
+                "sec-fetch-site": "cross-site",
+            },
+        )
         self.assertEqual(response.status_code, 403)
 
     def test_rejects_cookie_request_without_origin(self):

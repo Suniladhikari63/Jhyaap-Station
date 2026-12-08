@@ -48,9 +48,6 @@ class CSRFMiddleware(BaseHTTPMiddleware):
         if request.method.upper() in SAFE_METHODS:
             return await call_next(request)
 
-        if request.headers.get("sec-fetch-site", "").lower() == "cross-site":
-            return JSONResponse(status_code=403, content={"detail": "Cross-site request rejected"})
-
         origin_header = request.headers.get("origin")
         referer_header = request.headers.get("referer")
         if origin_header:
@@ -62,7 +59,7 @@ class CSRFMiddleware(BaseHTTPMiddleware):
                 return JSONResponse(status_code=403, content={"detail": "Request origin is required"})
             return await call_next(request)
 
-        if request_origin not in self.allowed_origins:
+        if request_origin is None or request_origin not in self.allowed_origins:
             return JSONResponse(status_code=403, content={"detail": "Untrusted request origin"})
 
         return await call_next(request)
