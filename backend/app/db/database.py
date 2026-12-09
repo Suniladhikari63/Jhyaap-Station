@@ -141,6 +141,7 @@ def init_db():
                 discount_amount DOUBLE PRECISION DEFAULT 0,
                 payment_screenshot TEXT,
                 customer_phone VARCHAR(20),
+                alternative_phone VARCHAR(20),
                 delivery_location_url TEXT,
                 customer_name VARCHAR(120),
                 source VARCHAR(24) DEFAULT 'website',
@@ -451,6 +452,7 @@ def init_db():
                 discount_amount REAL DEFAULT 0,
                 payment_screenshot TEXT,
                 customer_phone TEXT,
+                alternative_phone TEXT,
                 delivery_location_url TEXT,
                 customer_name TEXT,
                 source TEXT DEFAULT 'website',
@@ -1203,7 +1205,7 @@ def migrate_rider_credentials_table(cursor, conn):
         print(f"Rider credentials table migration warning: {e}")
 
 def migrate_orders_table(cursor, conn):
-    """Ensure orders table has the order_number column and update existing orders."""
+    """Ensure orders table has the current order fields and update existing orders."""
     try:
         if is_postgres(conn):
             cursor.execute("""
@@ -1214,6 +1216,7 @@ def migrate_orders_table(cursor, conn):
             ALTER TABLE orders ADD COLUMN IF NOT EXISTS remaining_due DOUBLE PRECISION;
             ALTER TABLE orders ADD COLUMN IF NOT EXISTS customer_name VARCHAR(120);
             ALTER TABLE orders ADD COLUMN IF NOT EXISTS source VARCHAR(24) DEFAULT 'website';
+            ALTER TABLE orders ADD COLUMN IF NOT EXISTS alternative_phone VARCHAR(20);
             ALTER TABLE orders ALTER COLUMN payment_status TYPE VARCHAR(50);
             CREATE SEQUENCE IF NOT EXISTS order_number_seq START 1;
             CREATE UNIQUE INDEX IF NOT EXISTS idx_orders_idempotency_key
@@ -1237,6 +1240,8 @@ def migrate_orders_table(cursor, conn):
                 cursor.execute("ALTER TABLE orders ADD COLUMN customer_name TEXT")
             if "source" not in cols:
                 cursor.execute("ALTER TABLE orders ADD COLUMN source TEXT DEFAULT 'website'")
+            if "alternative_phone" not in cols:
+                cursor.execute("ALTER TABLE orders ADD COLUMN alternative_phone TEXT")
             cursor.execute(
                 "CREATE UNIQUE INDEX IF NOT EXISTS idx_orders_idempotency_key ON orders(idempotency_key) WHERE idempotency_key IS NOT NULL"
             )
@@ -1765,7 +1770,7 @@ def fetch_orders_by_rider(rider_id: str, status: Optional[str] = None) -> List[D
     
     sql = """
         SELECT o.*, COALESCE(c.name, o.customer_name) AS customer_name,
-               COALESCE(c.phone_number, o.customer_phone) AS customer_phone
+               COALESCE(o.customer_phone, c.phone_number) AS customer_phone
         FROM orders o
         LEFT JOIN customers c ON c.id = o.customer_id
         WHERE o.rider_id = ?
@@ -1807,7 +1812,7 @@ def fetch_all_orders(status: Optional[str] = None) -> List[Dict[str, Any]]:
     try:
         sql = """
             SELECT o.*, COALESCE(c.name, o.customer_name) as customer_name,
-                   COALESCE(c.phone_number, o.customer_phone) as customer_phone
+                   COALESCE(o.customer_phone, c.phone_number) as customer_phone
             FROM orders o
             LEFT JOIN customers c ON o.customer_id = c.id
         """
@@ -1998,6 +2003,7 @@ def save_order(order: Dict[str, Any], payment_record: Optional[Dict[str, Any]] =
     order.setdefault("discount_amount", 0)
     order.setdefault("payment_screenshot", None)
     order.setdefault("customer_phone", None)
+    order.setdefault("alternative_phone", None)
     order.setdefault("delivery_location_url", None)
     order.setdefault("created_by", "system")
 
@@ -2104,11 +2110,11 @@ def save_order(order: Dict[str, Any], payment_record: Optional[Dict[str, Any]] =
             INSERT INTO orders (
                 id, idempotency_key, order_number, customer_id, rider_id, status, items, subtotal, delivery_fee,
                 tax, total, delivery_address, delivery_notes, payment_method, payment_status,
-                delivery_fee_payment_method, remaining_due, coupon_code, discount_amount, payment_screenshot, customer_phone, delivery_location_url,
+                delivery_fee_payment_method, remaining_due, coupon_code, discount_amount, payment_screenshot, customer_phone, alternative_phone, delivery_location_url,
                 customer_name, source
                 ) VALUES (%(id)s, %(idempotency_key)s, %(order_number)s, %(customer_id)s, %(rider_id)s, %(status)s, %(items)s,
                           %(subtotal)s, %(delivery_fee)s, %(tax)s, %(total)s, %(delivery_address)s, %(delivery_notes)s,
-                          %(payment_method)s, %(payment_status)s, %(delivery_fee_payment_method)s, %(remaining_due)s, %(coupon_code)s, %(discount_amount)s, %(payment_screenshot)s, %(customer_phone)s, %(delivery_location_url)s,
+                          %(payment_method)s, %(payment_status)s, %(delivery_fee_payment_method)s, %(remaining_due)s, %(coupon_code)s, %(discount_amount)s, %(payment_screenshot)s, %(customer_phone)s, %(alternative_phone)s, %(delivery_location_url)s,
                           %(customer_name)s, %(source)s)
             ON CONFLICT (id) DO UPDATE SET
                 status = EXCLUDED.status,
@@ -2288,15 +2294,15 @@ def save_order(order: Dict[str, Any], payment_record: Optional[Dict[str, Any]] =
             INSERT OR REPLACE INTO orders (
                 id, idempotency_key, order_number, customer_id, rider_id, status, items, subtotal, delivery_fee,
                 tax, total, delivery_address, delivery_notes, payment_method, payment_status, delivery_fee_payment_method,
-                remaining_due, coupon_code, discount_amount, payment_screenshot, customer_phone, delivery_location_url,
+                remaining_due, coupon_code, discount_amount, payment_screenshot, customer_phone, alternative_phone, delivery_location_url,
                 customer_name, source
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """, (
                 order["id"], order.get("idempotency_key"), order["order_number"], order["customer_id"], order["rider_id"], order["status"],
                 items_json, order["subtotal"], order["delivery_fee"], order["tax"],
                 order["total"], order["delivery_address"], order["delivery_notes"],
                 order.get("payment_method", "cod"), order.get("payment_status", "pending"), order.get("delivery_fee_payment_method"), order.get("remaining_due", order.get("total", 0)),
-                order.get("coupon_code"), order.get("discount_amount", 0), order.get("payment_screenshot"), order.get("customer_phone"), order.get("delivery_location_url"),
+                order.get("coupon_code"), order.get("discount_amount", 0), order.get("payment_screenshot"), order.get("customer_phone"), order.get("alternative_phone"), order.get("delivery_location_url"),
                 order.get("customer_name"), order.get("source", "website")
             ))
             if is_new_order:

@@ -88,6 +88,7 @@ class Settings(BaseSettings):
     SMTP_PASSWORD: str = ""
     SMTP_FROM_EMAIL: str = ""
     SMTP_USE_TLS: bool = True
+    GOOGLE_CLIENT_ID: str = ""
     ORDER_NOTIFICATION_EMAIL: str = "jhyaapstation45@gmail.com"
     PAYMENT_EVIDENCE_BUCKET: str = "payment-evidence"
     ROUTING_API_URL: str = "https://router.project-osrm.org"

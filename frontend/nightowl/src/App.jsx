@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect } from 'react';
+import { lazy, Suspense, useEffect, useRef } from 'react';
 import { Routes, Route, useNavigate, useLocation } from 'react-router-dom';
 import { AuthProvider } from './contexts/AuthContext';
 import AgeConsentGate from './components/AgeConsentGate';
@@ -32,7 +32,11 @@ function GlobalRiderTrackingBridge() {
 function StoreNavigationBridge() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { currentPage, selectedProductId } = useAppStore();
+  const { currentPage, selectedProductId, setPage, setSelectedProduct } = useAppStore();
+  const initialRouteHandled = useRef(false);
+  const pendingInitialRoute = useRef(null);
+  const previousLocation = useRef(location.pathname);
+  const previousPage = useRef({ currentPage, selectedProductId });
 
   useEffect(() => {
     const routes = {
@@ -53,11 +57,79 @@ function StoreNavigationBridge() {
       reviews: '/reviews',
     };
 
+    const resolvePage = (pathname) => {
+      const productMatch = pathname.match(/^\/products\/([^/]+)$/);
+      if (productMatch) return { page: 'product', productId: productMatch[1] };
+
+      const pages = {
+        '/': 'home',
+        '/products': 'products',
+        '/cart': 'checkout',
+        '/checkout': 'checkout',
+        '/order-tracking': 'order-tracking',
+        '/profile': 'profile',
+        '/login': 'login',
+        '/about': 'about',
+        '/faqs': 'faqs',
+        '/contact': 'contact',
+        '/reviews': 'reviews',
+      };
+      return pages[pathname] ? { page: pages[pathname] } : null;
+    };
+
+    const locationChanged = previousLocation.current !== location.pathname;
+    const pageChanged = previousPage.current.currentPage !== currentPage
+      || previousPage.current.selectedProductId !== selectedProductId;
+    previousLocation.current = location.pathname;
+    previousPage.current = { currentPage, selectedProductId };
+
+    if (!initialRouteHandled.current) {
+      initialRouteHandled.current = true;
+      const initialRoute = resolvePage(location.pathname);
+      if (initialRoute) {
+        const canonicalPath = initialRoute.productId ? location.pathname : routes[initialRoute.page];
+        pendingInitialRoute.current = {
+          ...initialRoute,
+          path: canonicalPath || location.pathname,
+        };
+        setPage(initialRoute.page);
+        if (initialRoute.productId) setSelectedProduct(initialRoute.productId);
+        if (canonicalPath && location.pathname !== canonicalPath) {
+          navigate(canonicalPath, { replace: true });
+        }
+        return;
+      }
+    }
+
+    if (pendingInitialRoute.current) {
+      const pendingRoute = pendingInitialRoute.current;
+      if (location.pathname !== pendingRoute.path) {
+        navigate(pendingRoute.path, { replace: true });
+        return;
+      }
+      if (
+        currentPage !== pendingRoute.page
+        || (pendingRoute.productId && selectedProductId !== pendingRoute.productId)
+      ) {
+        setPage(pendingRoute.page);
+        if (pendingRoute.productId) setSelectedProduct(pendingRoute.productId);
+        return;
+      }
+      pendingInitialRoute.current = null;
+    } else if (locationChanged && !pageChanged) {
+      const nextRoute = resolvePage(location.pathname);
+      if (nextRoute) {
+        setPage(nextRoute.page);
+        if (nextRoute.productId) setSelectedProduct(nextRoute.productId);
+        return;
+      }
+    }
+
     const nextPath = routes[currentPage];
     if (location.pathname !== nextPath) {
       navigate(nextPath);
     }
-  }, [currentPage, location.pathname, navigate, selectedProductId]);
+  }, [currentPage, location.pathname, navigate, selectedProductId, setPage, setSelectedProduct]);
 
   return null;
 }
@@ -65,7 +137,9 @@ function StoreNavigationBridge() {
 function StoreShell({ children }) {
   const showFooter = useCatalogStore((state) => state.pageBuilder?.footer?.visible !== false);
   const currentPage = useAppStore((state) => state.currentPage);
-  const hideStoreNavigation = ['profile', 'order-tracking', 'cart', 'checkout'].includes(currentPage);
+  const { pathname } = useLocation();
+  const hideStoreNavigation = ['profile', 'order-tracking', 'cart', 'checkout', 'login'].includes(currentPage)
+    || ['/profile', '/order-tracking', '/cart', '/checkout', '/login'].includes(pathname);
 
   return (
     <>
@@ -121,11 +195,32 @@ function App() {
   }, []);
 
   useEffect(() => {
-    fetchProducts();
-    fetchBanners();
-    fetchCategories();
-    fetchCampaigns();
-    fetchPageBuilder();
+    let lastRefreshAt = 0;
+    const refreshCatalog = (background = false) => {
+      if (background && document.visibilityState !== 'visible') return;
+
+      const now = Date.now();
+      if (background && now - lastRefreshAt < 5_000) return;
+      lastRefreshAt = now;
+
+      void fetchProducts(background ? { background: true } : undefined);
+      void fetchBanners();
+      void fetchCategories();
+      void fetchCampaigns();
+      void fetchPageBuilder();
+    };
+    const refreshWhenVisible = () => refreshCatalog(true);
+
+    refreshCatalog();
+    const refreshInterval = window.setInterval(() => refreshCatalog(true), 15_000);
+    window.addEventListener('focus', refreshWhenVisible);
+    document.addEventListener('visibilitychange', refreshWhenVisible);
+
+    return () => {
+      window.clearInterval(refreshInterval);
+      window.removeEventListener('focus', refreshWhenVisible);
+      document.removeEventListener('visibilitychange', refreshWhenVisible);
+    };
   }, [fetchProducts, fetchBanners, fetchCategories, fetchCampaigns, fetchPageBuilder]);
 
   useEffect(() => {
@@ -142,7 +237,7 @@ function App() {
 
   return (
     <AuthProvider>
-      <div className={`min-h-screen ${isLight ? 'bg-gray-50' : 'bg-night-950'}`}>
+      <div className={`customer-store min-h-screen ${isLight ? 'bg-[#f5f4f0]' : 'bg-night-950'}`}>
         <GlobalRiderTrackingBridge />
         <AgeConsentGate />
         <StoreNavigationBridge />

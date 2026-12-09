@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ShoppingBag, Minus, Plus, Star } from 'lucide-react';
+import { ShoppingBag, Star } from 'lucide-react';
 import { reviewStats, storeTestimonials } from '@/data/reviews';
 import { useCatalogStore } from '@/store/catalogStore';
 import { useAppStore } from '@/store/appStore';
@@ -13,7 +13,6 @@ export default function ReviewsPage() {
   const products = useCatalogStore((s) => s.products);
   const customerReviews = useCustomerStore((s) => s.reviews);
   const [filter, setFilter] = useState('All');
-  const [expandedReview, setExpandedReview] = useState(null);
 
   const productReviews = useMemo(() => {
     return customerReviews.map((review) => {
@@ -40,7 +39,7 @@ export default function ReviewsPage() {
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#C9A84C]">Customer feedback</p>
             <h1 className="mt-3 font-display text-3xl font-bold text-white sm:text-5xl">Reviews</h1>
             <p className="mt-4 max-w-3xl text-base leading-7 text-[#888888] sm:text-lg sm:leading-8">
-              Feedback from people who've ordered from us — not a marketing deck.
+              Feedback from customers who have ordered from Jhyaap Station.
             </p>
           </div>
           <div className="rounded-2xl border border-[#C9A84C]/25 bg-[#C9A84C]/10 p-5">
@@ -80,26 +79,19 @@ export default function ReviewsPage() {
 
         <div className="grid gap-4 md:grid-cols-2">
           {filteredTestimonials.map((review) => {
-            const isExpanded = expandedReview === review.id;
             return (
               <article
                 key={review.id}
                 className="rounded-2xl border border-white/5 bg-[#16110F] p-5"
               >
-                <button
-                  onClick={() => setExpandedReview(isExpanded ? null : review.id)}
-                  aria-expanded={isExpanded}
-                  className="group mb-4 flex w-full items-center justify-between gap-4 text-left"
-                >
-                  <span>
-                    <span className="block text-base font-semibold text-white transition-colors group-hover:text-[#C9A84C]">{review.name} &middot; {review.area}</span>
-                    <span className="mt-1 block text-xs text-[#888888]">{review.rating}/5 · {review.highlight}</span>
-                  </span>
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#C9A84C]/30 bg-[#1A1A1A] text-[#C9A84C] transition-all group-hover:bg-[#C9A84C] group-hover:text-black">
-                    {isExpanded ? <Minus className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}
-                  </span>
-                </button>
-                <p className={`text-sm leading-7 text-[#DDDDDD] ${!isExpanded ? 'line-clamp-3' : ''}`}>
+                <div className="mb-3 flex items-start justify-between gap-4">
+                  <div>
+                    <p className="text-base font-semibold text-white">{review.name} · {review.area}</p>
+                    <p className="mt-1 text-xs text-[#888888]">{review.highlight}</p>
+                  </div>
+                  <span className="shrink-0 text-sm font-medium text-[#C9A84C]">{review.rating}/5</span>
+                </div>
+                <p className="text-sm leading-7 text-[#DDDDDD]">
                   &ldquo;{review.text}&rdquo;
                 </p>
               </article>

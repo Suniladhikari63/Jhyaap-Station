@@ -64,6 +64,7 @@ export default function OrderDetail() {
           ...result.customer,
           name: result.customer?.name || result.customer_name || 'Customer',
           phone_number: result.customer?.phone_number || result.customer_phone || '',
+          alternative_phone: result.customer?.alternative_phone || result.alternative_phone || '',
         },
         address: {
           ...sourceAddress,
@@ -324,6 +325,7 @@ export default function OrderDetail() {
               destinationName={destinationAddress || 'Customer Delivery Address'}
               customerName={order.customer_name || order.customer?.name}
               customerPhone={order.customer?.phone_number}
+              alternativePhone={order.customer?.alternative_phone}
               height="clamp(220px, 40vw, 320px)"
             />
           ) : (

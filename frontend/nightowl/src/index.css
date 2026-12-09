@@ -100,6 +100,18 @@ body {
   .material-icon-button {
     @apply inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-white/10 bg-white/[0.06] transition-colors hover:bg-white/[0.12] active:scale-95;
   }
+
+  .customer-store :is(.rounded-2xl, .rounded-3xl, [class~="rounded-[28px]"], [class~="rounded-[32px]"]) {
+    border-radius: 0.75rem !important;
+  }
+
+  .customer-store :is(.shadow-xl, .shadow-2xl) {
+    box-shadow: 0 2px 8px rgba(20, 20, 20, 0.08) !important;
+  }
+
+  .customer-store .backdrop-blur-xl {
+    backdrop-filter: none !important;
+  }
 }
 
 @layer utilities {

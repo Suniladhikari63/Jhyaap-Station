@@ -56,49 +56,47 @@ export const useCatalogStore = create((set, get) => ({
 
   fetchPageBuilder: async () => {
     try {
-      const response = await fetch(API_PAGE_BUILDER_URL);
+      const response = await fetch(API_PAGE_BUILDER_URL, { cache: 'no-store' });
       if (!response.ok) throw new Error('Page builder API unavailable');
       set({ pageBuilder: await response.json() });
     } catch (error) {
       console.error('Page builder settings could not be loaded:', error);
-      set({ pageBuilder: null });
     }
   },
 
   fetchBanners: async () => {
     try {
-      const response = await fetch(`${API_BANNERS_URL}?is_active=true`);
+      const response = await fetch(`${API_BANNERS_URL}?is_active=true`, { cache: 'no-store' });
       if (!response.ok) throw new Error('Banner API unavailable');
       const banners = (await response.json()).map(normalizeBanner);
       set({ banners });
-    } catch {
-      set({ banners: [] });
+    } catch (error) {
+      console.error('Banners could not be loaded from the backend:', error);
     }
   },
 
   fetchCategories: async () => {
     try {
-      const response = await fetch(`${API_CATEGORIES_URL}?is_active=true`);
+      const response = await fetch(`${API_CATEGORIES_URL}?is_active=true`, { cache: 'no-store' });
       if (!response.ok) throw new Error('Category API unavailable');
       set({ customCategories: await response.json() });
     } catch (error) {
       console.error('Categories could not be loaded from Supabase:', error);
-      set({ customCategories: [] });
     }
   },
 
-  fetchProducts: async () => {
-    set({ isLoading: true });
+  fetchProducts: async ({ background = false } = {}) => {
+    if (!background) set({ isLoading: true });
     if (productsRequest) return productsRequest;
 
     productsRequest = (async () => {
       try {
-        const response = await fetch(API_PRODUCTS_URL);
+        const response = await fetch(API_PRODUCTS_URL, { cache: 'no-store' });
         if (!response.ok) throw new Error('Product API unavailable');
         set({ products: await response.json(), isLoading: false });
       } catch (error) {
         console.error('Products could not be loaded from Supabase:', error);
-        set({ products: [], isLoading: false });
+        set({ isLoading: false });
       }
     })();
 

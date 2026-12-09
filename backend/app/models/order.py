@@ -22,7 +22,8 @@ class OrderCreate(BaseModel):
     coupon_code: Optional[str] = None
     payment_method: str = "cod"  # cod, online, split
     payment_screenshot: Optional[str] = None  # URL or path to payment screenshot
-    customer_phone: Optional[str] = None  # Customer phone number
+    customer_phone: Optional[str] = Field(default=None, max_length=20)
+    alternative_phone: Optional[str] = Field(default=None, max_length=20)
     delivery_distance_km: Optional[float] = Field(default=0.0, ge=0)
     delivery_latitude: Optional[float] = Field(default=None, ge=-90, le=90)
     delivery_longitude: Optional[float] = Field(default=None, ge=-180, le=180)
@@ -82,6 +83,7 @@ class OrderResponse(BaseModel):
     payment_screenshot: Optional[str] = None
     delivery_fee_payment_method: Optional[str] = None
     customer_phone: Optional[str] = None
+    alternative_phone: Optional[str] = None
     delivery_location_url: Optional[str] = None
     source: str = "website"
     created_at: datetime

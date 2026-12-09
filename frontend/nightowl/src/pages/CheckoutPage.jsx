@@ -40,6 +40,13 @@ function imageUrl(path) {
   return path.startsWith('http') ? path : `${API_BASE}${path}`;
 }
 
+function isValidContactNumber(value) {
+  const phone = String(value || '').trim();
+  if (!/^\+?[\d\s().-]+$/.test(phone)) return false;
+  const digits = phone.replace(/\D/g, '');
+  return digits.length >= 7 && digits.length <= 15;
+}
+
 function CheckoutEmptyState({ message, actionLabel, onAction }) {
   return (
     <div className="mx-auto max-w-2xl px-4 py-20 text-center">
@@ -119,6 +126,8 @@ export default function CheckoutPage() {
   const [newAddress, setNewAddress] = useState(initialAddress);
   const [paymentMethod, setPaymentMethod] = useState('cod');
   const [deliveryFeePaymentMethod, setDeliveryFeePaymentMethod] = useState('esewa');
+  const [mobileNumber, setMobileNumber] = useState(user?.phone || user?.phone_number || '');
+  const [alternativeNumber, setAlternativeNumber] = useState('');
   const [paymentQrCodes, setPaymentQrCodes] = useState({});
   const [qrLoadError, setQrLoadError] = useState('');
   const [notes, setNotes] = useState('');
@@ -153,6 +162,9 @@ export default function CheckoutPage() {
   const availablePoints = user ? getPoints(user.id) : 0;
   const pointsToEarn = total == null ? 0 : Math.floor(total / 100) * POINTS_PER_100_RS;
   const canProceedToPayment = Boolean(selectedAddress && hasValidCoordinates && deliveryQuote && !loadingDeliveryQuote);
+  const hasValidMobileNumber = isValidContactNumber(mobileNumber);
+  const hasValidAlternativeNumber = !alternativeNumber.trim() || isValidContactNumber(alternativeNumber);
+  const canProceedFromAddress = canProceedToPayment && hasValidMobileNumber && hasValidAlternativeNumber;
   const formattedDistance = effectiveDistance == null
     ? null
     : new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 }).format(Number(effectiveDistance));
@@ -160,6 +172,10 @@ export default function CheckoutPage() {
   useEffect(() => {
     setCouponInput(couponCode || '');
   }, [couponCode]);
+
+  useEffect(() => {
+    setMobileNumber(user?.phone || user?.phone_number || '');
+  }, [user?.id, user?.phone, user?.phone_number]);
 
   useEffect(() => {
     if (!selectedAddressId && addresses[0]) setSelectedAddressId(addresses[0].id);
@@ -339,6 +355,11 @@ export default function CheckoutPage() {
   const handlePlaceOrder = async () => {
     if (checkoutStep !== 'review') return;
     if (!selectedAddress || !user || !deliveryQuote) return;
+    if (!hasValidMobileNumber || !hasValidAlternativeNumber) {
+      setCheckoutError('Enter a valid mobile number and check the alternative number.');
+      setCheckoutStep('address');
+      return;
+    }
     if (!hasSelectedQr) {
       setCheckoutError(`The store has not added a ${paymentMethods.find((method) => method.id === qrProvider)?.label || 'payment'} QR code yet.`);
       return;
@@ -363,10 +384,11 @@ export default function CheckoutPage() {
         notes,
         couponCode,
         screenshotUrl,
-        user.phone,
+        mobileNumber.trim(),
         effectiveDistance,
         deliveryFee,
         paymentMethod === 'cod' ? deliveryFeePaymentMethod : null,
+        alternativeNumber.trim() || null,
       );
       setConfirmedOrder(order);
       useOrdersStore.setState({ selectedOrderId: order.id });
@@ -674,6 +696,46 @@ export default function CheckoutPage() {
                   </form>
                 )}
 
+                <div className={`mt-5 rounded-2xl border p-4 ${isLight ? 'border-gray-200 bg-white' : 'border-white/10 bg-black/20'}`}>
+                  <h3 className={`text-sm font-bold ${mainTextClass}`}>Contact numbers</h3>
+                  <p className={`mt-1 text-xs ${subTextClass}`}>The rider may use these numbers to coordinate your delivery.</p>
+                  <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                    <div>
+                      <label htmlFor="checkout-mobile-number" className={`mb-1.5 block text-xs font-semibold ${mainTextClass}`}>Mobile number</label>
+                      <input
+                        id="checkout-mobile-number"
+                        type="tel"
+                        inputMode="tel"
+                        autoComplete="tel"
+                        required
+                        maxLength={20}
+                        value={mobileNumber}
+                        onChange={(event) => { setMobileNumber(event.target.value); setCheckoutError(''); }}
+                        aria-invalid={!hasValidMobileNumber}
+                        className="input-field w-full"
+                        placeholder="98XXXXXXXX"
+                      />
+                      {!hasValidMobileNumber && <p role="alert" className="mt-1 text-xs text-red-500">Enter a valid phone number.</p>}
+                    </div>
+                    <div>
+                      <label htmlFor="checkout-alternative-number" className={`mb-1.5 block text-xs font-semibold ${mainTextClass}`}>Alternative number <span className="font-normal opacity-70">(optional)</span></label>
+                      <input
+                        id="checkout-alternative-number"
+                        type="tel"
+                        inputMode="tel"
+                        autoComplete="tel-national"
+                        maxLength={20}
+                        value={alternativeNumber}
+                        onChange={(event) => { setAlternativeNumber(event.target.value); setCheckoutError(''); }}
+                        aria-invalid={!hasValidAlternativeNumber}
+                        className="input-field w-full"
+                        placeholder="Alternative contact number"
+                      />
+                      {!hasValidAlternativeNumber && <p role="alert" className="mt-1 text-xs text-red-500">Enter a valid phone number or leave it blank.</p>}
+                    </div>
+                  </div>
+                </div>
+
                 {selectedAddress && (
                   <div className={`mt-5 rounded-2xl p-4 ${isLight ? 'bg-gray-50' : 'bg-black/20'}`}>
                     <div className="flex items-start justify-between gap-3">
@@ -717,7 +779,7 @@ export default function CheckoutPage() {
                   </button>
                   <button
                     type="button"
-                    disabled={checkoutStep !== 'address' || !canProceedToPayment}
+                    disabled={checkoutStep !== 'address' || !canProceedFromAddress}
                     onClick={() => { setCheckoutError(''); setCheckoutStep('points'); }}
                     className="flex min-h-11 flex-1 items-center justify-center rounded-lg bg-[#C9A84C] px-3 py-2.5 text-sm font-bold text-black transition hover:bg-[#E5B860] disabled:cursor-not-allowed disabled:opacity-50"
                   >
@@ -949,6 +1011,10 @@ export default function CheckoutPage() {
             <section className={panelClass}>
               <p className="text-[10px] font-bold uppercase tracking-wider text-[#C9A84C]">Step 6 · Review</p>
               <h2 className={`mt-1 text-base font-bold ${mainTextClass}`}>Order summary</h2>
+              <div className={`mt-3 rounded-xl p-3 text-xs ${isLight ? 'bg-gray-50' : 'bg-black/20'}`}>
+                <p className={subTextClass}>Mobile number: <span className={mainTextClass}>{mobileNumber}</span></p>
+                <p className={`mt-1 ${subTextClass}`}>Alternative number: <span className={mainTextClass}>{alternativeNumber.trim() || 'Not provided'}</span></p>
+              </div>
               <div className="mt-5 max-h-56 space-y-3 overflow-y-auto pr-1">
                 {items.map((item) => (
                   <div key={item.product.id} className="flex justify-between gap-3 text-sm">

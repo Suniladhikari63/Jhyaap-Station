@@ -17,6 +17,7 @@
     --jhyaap-muted: #a7aab4;
     --jhyaap-gold: #f4b63f;
     --jhyaap-gold-hover: #ffd27a;
+    --brand-primary: var(--jhyaap-gold);
   }
 
   html[data-theme="light"] {

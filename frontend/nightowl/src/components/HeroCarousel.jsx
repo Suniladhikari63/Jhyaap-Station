@@ -35,7 +35,7 @@ export default function HeroCarousel() {
   };
 
   return (
-    <section className="relative w-full overflow-hidden rounded-2xl border border-gray-200 bg-[#16110F] shadow-[0_12px_32px_rgba(0,0,0,0.16)]">
+    <section className="relative w-full overflow-hidden rounded-xl border border-gray-200 bg-[#16110F]">
       <div className="overflow-hidden" ref={emblaRef}>
         <div className="flex">
           {banners.map((slide) => (
@@ -49,8 +49,7 @@ export default function HeroCarousel() {
                   fetchPriority={slide.id === banners[0]?.id ? 'high' : 'low'}
                   decoding="async"
                 />
-                <div className="absolute inset-0 bg-gradient-to-r from-black/90 via-black/62 to-black/10" />
-                <div className="absolute inset-x-0 bottom-0 h-20 md:h-28 bg-gradient-to-t from-[#0A0A0A]/70 to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/55 to-black/20" />
 
                 <div className="absolute inset-0 flex flex-col justify-center px-5 sm:px-10 md:px-12 lg:px-14">
                   {slide.tag && (
@@ -66,7 +65,7 @@ export default function HeroCarousel() {
                   </p>
                   <button
                     onClick={() => handleCTA(slide.link)}
-                    className="btn-primary mt-4 md:mt-5 w-fit text-xs md:text-sm"
+                    className="btn-primary mt-4 md:mt-5 w-fit rounded-lg text-xs font-semibold md:text-sm"
                   >
                     {slide.cta}
                   </button>

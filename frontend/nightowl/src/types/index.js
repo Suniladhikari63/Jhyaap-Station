@@ -89,7 +89,7 @@ export const Page = {
  * @property {string} name
  * @property {string} [dob]
  * @property {string} [password] - NOTE: plaintext for local-only prototyping. Replace with backend auth + hashing before production.
- * @property {'phone'|'google'} [authMethod]
+ * @property {'phone'|'email'|'google'} [authMethod]
  * @property {string} [profilePhoto]
  * @property {string} [googleId]
  * @property {boolean} [phoneVerified]

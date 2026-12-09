@@ -2,6 +2,8 @@
 import secrets
 import string
 import time
+import hashlib
+import hmac
 
 from app.core.config import settings
 from app.db.redis_client import get_redis
@@ -10,6 +12,9 @@ from app.db.redis_client import get_redis
 _memory_codes: dict[str, tuple[str, float]] = {}
 _memory_attempts: dict[str, int] = {}
 _memory_cooldowns: dict[str, float] = {}
+_email_memory_codes: dict[str, tuple[str, float]] = {}
+_email_memory_attempts: dict[str, int] = {}
+_email_memory_cooldowns: dict[str, float] = {}
 
 
 def _normalize_phone_number(phone_number: str) -> str:
@@ -37,6 +42,23 @@ def _cooldown_key(phone_number: str) -> str:
     return f"otp_cooldown:{_normalize_phone_number(phone_number)}"
 
 
+def _email_identifier(email: str) -> str:
+    normalized = email.strip().lower()
+    return hashlib.sha256(normalized.encode("utf-8")).hexdigest()
+
+
+def _email_otp_key(email: str) -> str:
+    return f"email_otp:{_email_identifier(email)}"
+
+
+def _email_attempts_key(email: str) -> str:
+    return f"email_otp_attempts:{_email_identifier(email)}"
+
+
+def _email_cooldown_key(email: str) -> str:
+    return f"email_otp_cooldown:{_email_identifier(email)}"
+
+
 def _mock_mode() -> bool:
     return (settings.OTP_MODE or "mock").lower() == "mock"
 
@@ -46,6 +68,78 @@ def generate_otp_code() -> str:
     if settings.TEST_OTP_CODE:
         return settings.TEST_OTP_CODE
     return "".join(secrets.choice(string.digits) for _ in range(settings.OTP_LENGTH))
+
+
+async def is_email_on_cooldown(email: str) -> bool:
+    key = _email_identifier(email)
+    if _mock_mode():
+        return _email_memory_cooldowns.get(key, 0) > time.monotonic()
+    return await get_redis().exists(_email_cooldown_key(email)) == 1
+
+
+async def store_email_otp(email: str, otp_code: str) -> None:
+    key = _email_identifier(email)
+    if _mock_mode():
+        now = time.monotonic()
+        _email_memory_codes[key] = (otp_code, now + settings.OTP_EXPIRE_SECONDS)
+        _email_memory_cooldowns[key] = now + settings.OTP_RESEND_COOLDOWN_SECONDS
+        _email_memory_attempts.pop(key, None)
+        return
+
+    redis = get_redis()
+    await redis.set(_email_otp_key(email), otp_code, ex=settings.OTP_EXPIRE_SECONDS)
+    await redis.set(_email_cooldown_key(email), "1", ex=settings.OTP_RESEND_COOLDOWN_SECONDS)
+    await redis.delete(_email_attempts_key(email))
+
+
+async def clear_email_otp(email: str) -> None:
+    key = _email_identifier(email)
+    if _mock_mode():
+        _email_memory_codes.pop(key, None)
+        _email_memory_attempts.pop(key, None)
+        _email_memory_cooldowns.pop(key, None)
+        return
+    await get_redis().delete(
+        _email_otp_key(email),
+        _email_attempts_key(email),
+        _email_cooldown_key(email),
+    )
+
+
+async def verify_email_otp(email: str, submitted_code: str) -> tuple[bool, str]:
+    key = _email_identifier(email)
+    if _mock_mode():
+        record = _email_memory_codes.get(key)
+        if not record or record[1] <= time.monotonic():
+            _email_memory_codes.pop(key, None)
+            return False, "expired_or_not_found"
+        attempts = _email_memory_attempts.get(key, 0) + 1
+        _email_memory_attempts[key] = attempts
+        if attempts > settings.OTP_MAX_ATTEMPTS:
+            _email_memory_codes.pop(key, None)
+            return False, "too_many_attempts"
+        if not hmac.compare_digest(submitted_code, record[0]):
+            return False, "incorrect"
+        _email_memory_codes.pop(key, None)
+        _email_memory_attempts.pop(key, None)
+        return True, ""
+
+    redis = get_redis()
+    stored_code = await redis.get(_email_otp_key(email))
+    if stored_code is None:
+        return False, "expired_or_not_found"
+    if isinstance(stored_code, bytes):
+        stored_code = stored_code.decode("utf-8")
+    attempts = await redis.incr(_email_attempts_key(email))
+    if attempts == 1:
+        await redis.expire(_email_attempts_key(email), settings.OTP_EXPIRE_SECONDS)
+    if attempts > settings.OTP_MAX_ATTEMPTS:
+        await redis.delete(_email_otp_key(email))
+        return False, "too_many_attempts"
+    if not hmac.compare_digest(submitted_code, stored_code):
+        return False, "incorrect"
+    await redis.delete(_email_otp_key(email), _email_attempts_key(email))
+    return True, ""
 
 
 async def is_on_cooldown(phone_number: str) -> bool:

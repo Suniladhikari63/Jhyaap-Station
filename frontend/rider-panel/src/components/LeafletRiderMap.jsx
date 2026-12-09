@@ -116,6 +116,7 @@ export default function LeafletRiderMap({
   destinationName,
   customerName,
   customerPhone,
+  alternativePhone,
   height = '88vh',
 }) {
   const destLat = Number(destinationLat);
@@ -637,19 +638,33 @@ const [routeData, setRouteData] = useState(null);
               <div className="min-w-0">
                 <div className="text-[11px] font-semibold text-gray-900 leading-3">{customerName}</div>
                 {customerPhone && (
-                  <div className="text-[9px] text-gray-600">{customerPhone}</div>
+                  <div className="break-all text-[9px] text-gray-600">{customerPhone}</div>
                 )}
               </div>
-              {customerPhone && (
-                <a
-                  href={`tel:${customerPhone}`}
-                  className="bg-blue-500 text-white p-1 rounded-full hover:bg-blue-600 transition"
-                  title="Call Customer"
-                >
-                  <Phone size={10} />
-                </a>
-              )}
+              <div className="flex shrink-0 gap-1">
+                {customerPhone && (
+                  <a
+                    href={`tel:${customerPhone}`}
+                    className="bg-blue-500 text-white p-1 rounded-full hover:bg-blue-600 transition"
+                    title="Call Customer"
+                  >
+                    <Phone size={10} />
+                  </a>
+                )}
+                {alternativePhone && (
+                  <a
+                    href={`tel:${alternativePhone}`}
+                    className="bg-emerald-500 text-white p-1 rounded-full hover:bg-emerald-600 transition"
+                    title="Call Alternative Number"
+                  >
+                    <Phone size={10} />
+                  </a>
+                )}
+              </div>
             </div>
+            {alternativePhone && (
+              <div className="mt-0.5 break-all text-[9px] text-gray-600">Alt: {alternativePhone}</div>
+            )}
             {destinationName && (
               <div className="mt-1 text-[8px] text-gray-500 truncate">{destinationName}</div>
             )}

@@ -12,11 +12,9 @@ export default function CategoryCarousel({
   const { theme } = useThemeStore();
   const isLight = theme === 'light';
   return (
-    <section className={`relative rounded-2xl border py-4 md:py-5 shadow-sm ${
+    <section className={`relative rounded-xl border py-4 md:py-5 ${
       isLight ? 'border-gray-200 bg-white' : 'border-white/10 bg-white/[0.035]'
     }`}>
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-[#C9A84C]/35" />
-
       <div className="mb-3 md:mb-5 flex items-end justify-between gap-2 md:gap-4 px-3 md:px-4 sm:px-5">
         <div className="min-w-0">
           {eyebrow && (
@@ -24,7 +22,7 @@ export default function CategoryCarousel({
               {eyebrow}
             </p>
           )}
-          <h2 className={`font-display text-lg font-bold sm:text-xl ${isLight ? 'text-gray-900' : 'text-white'}`}>{title}</h2>
+          <h2 className={`text-lg font-semibold sm:text-xl ${isLight ? 'text-gray-900' : 'text-white'}`}>{title}</h2>
           {subtitle && <p className={`mt-0.5 max-w-xl text-xs leading-5 md:text-sm ${isLight ? 'text-gray-500' : 'text-[#888888]'}`}>{subtitle}</p>}
         </div>
 
@@ -46,7 +44,7 @@ export default function CategoryCarousel({
             <button
               key={category.id}
               onClick={() => onSelect(category.id)}
-              className={`group flex min-h-[92px] flex-[0_0_112px] items-center gap-2.5 rounded-xl border p-2 text-left transition-colors hover:border-[#C9A84C]/50 sm:flex-[0_0_132px] md:min-h-[104px] md:flex-[0_0_152px] md:gap-3 md:p-3 ${
+              className={`group flex min-h-[92px] flex-[0_0_112px] items-center gap-2.5 rounded-lg border p-2 text-left transition-colors hover:border-[#C9A84C]/50 sm:flex-[0_0_132px] md:min-h-[104px] md:flex-[0_0_152px] md:gap-3 md:p-3 ${
                 isLight ? 'border-gray-200 bg-gray-50 hover:bg-white' : 'border-white/10 bg-black/20 hover:bg-white/[0.06]'
               }`}
               aria-label={`Browse ${category.name}, ${category.count} products`}

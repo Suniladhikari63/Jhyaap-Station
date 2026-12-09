@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ChevronDown, Sparkles, Star, Clock3, MapPin, BadgeCheck } from 'lucide-react';
+import { ChevronDown, Megaphone, Minus, Plus, Star, Clock3, MapPin, BadgeCheck } from 'lucide-react';
 import ProductCarousel from '@/components/ProductCarousel';
 import ProductCard from '@/components/ProductCard';
 import HeroCarousel from '@/components/HeroCarousel';
@@ -8,6 +8,7 @@ import { useCatalogStore, getFeaturedProducts, getTrendingProducts, useCategorie
 import { useAppStore } from '@/store/appStore';
 import { useCartStore } from '@/store/cartStore';
 import { useThemeStore } from '@/store/themeStore';
+import { storeTestimonials } from '@/data/reviews';
 
 const uniqueProducts = (items) => {
   const seen = new Set();
@@ -56,11 +57,14 @@ export default function HomePage() {
     trendingCustomProducts,
     flashSaleProductIds,
     flashSaleCustomProducts,
+    banners,
   } = useCatalogStore();
   const categories = useCategories();
   const { setPage, setSelectedCategory, setOnlyDeals } = useAppStore();
   const { theme } = useThemeStore();
   const isLight = theme === 'light';
+  const [reviewsExpanded, setReviewsExpanded] = useState(false);
+  const [faqsExpanded, setFaqsExpanded] = useState(false);
 
   const featuredProducts = useMemo(() => uniqueProducts(getFeaturedProducts(products)), [products]);
   const trendingProducts = useMemo(() => {
@@ -121,7 +125,7 @@ export default function HomePage() {
 
   return (
     <div
-      className={`customer-home min-h-screen font-sans selection:bg-[#C9A84C]/20 w-full overflow-x-hidden box-border space-y-5 md:space-y-8 pb-16 transition-colors duration-300 ${
+      className={`customer-home font-sans selection:bg-[#C9A84C]/20 w-full overflow-x-hidden box-border space-y-5 md:space-y-8 pb-16 transition-colors duration-300 ${
         isLight ? 'bg-gray-50' : 'bg-[#0A0A0A]'
       }`}
     >
@@ -138,6 +142,7 @@ export default function HomePage() {
 
         // 1. HERO SECTION
         if (type === 'hero') {
+          if (!banners.length) return null;
           return (
             <div key={id} className="max-w-[1440px] mx-auto px-3 md:px-6 animate-in fade-in duration-300">
               <div className="grid gap-3 xl:grid-cols-[minmax(0,2.4fr)_minmax(260px,0.8fr)]">
@@ -169,13 +174,13 @@ export default function HomePage() {
           return (
             <div key={id} className="max-w-[1440px] mx-auto px-3 md:px-6">
               <div
-                className={`rounded-[24px] border p-4 md:p-6 shadow-xl flex flex-col md:flex-row items-center justify-between gap-4 backdrop-blur-md bg-gradient-to-r ${
+                className={`rounded-xl border p-4 md:p-6 flex flex-col md:flex-row items-center justify-between gap-4 bg-gradient-to-r ${
                   settings.bgGradient || 'from-[#F4B63F]/20 via-[#F4B63F]/10 to-transparent'
-                } ${isLight ? 'border-[#F4B63F]/40 bg-amber-50/80 text-gray-900' : 'border-[#F4B63F]/30 bg-[#16110F]/90 text-white'}`}
+                } ${isLight ? 'border-gray-200 bg-white text-gray-900' : 'border-white/10 bg-[#16110F] text-white'}`}
               >
                 <div className="flex items-center gap-3">
-                  <div className="rounded-full bg-[#F4B63F]/20 p-3 text-[#F4B63F] shadow-lg shadow-[#F4B63F]/10">
-                    <Sparkles className="w-6 h-6" />
+                  <div className="rounded-lg bg-[#F4B63F]/15 p-3 text-[#9A6B10]">
+                    <Megaphone className="w-6 h-6" />
                   </div>
                   <div>
                     <h3 className="text-base md:text-xl font-bold">{settings.title || 'Special Announcement'}</h3>
@@ -186,7 +191,7 @@ export default function HomePage() {
                 </div>
                 <button
                   onClick={() => setPage('products')}
-                  className="btn-primary text-xs md:text-sm whitespace-nowrap px-5 py-2.5 shadow-lg shadow-[#F4B63F]/20"
+                  className="btn-primary rounded-lg text-xs md:text-sm whitespace-nowrap px-5 py-2.5"
                 >
                   Order Now →
                 </button>
@@ -214,6 +219,7 @@ export default function HomePage() {
 
         // 4. FLASH DEALS SECTION
         if (type === 'flash-deals') {
+          if (!flashSaleProducts.length) return null;
           return (
             <section id="deals" key={id} className="max-w-[1440px] mx-auto px-3 md:px-6">
               <ProductCarousel
@@ -259,12 +265,13 @@ export default function HomePage() {
         // 5. PRODUCT CAROUSEL / SHOWCASE
         if (type === 'product-carousel') {
           const carouselProducts = getProductsForSource(settings.source, settings.category, settings.limit || 8);
+          if (!carouselProducts.length) return null;
           const scrollMode = settings.scrollMode || 'horizontal-snap';
 
           return (
             <div key={id} id={id} className="max-w-[1440px] mx-auto px-3 md:px-6">
               <div
-                className={`border rounded-2xl p-4 md:p-6 shadow-sm transition-all duration-300 ${
+                className={`border rounded-xl p-4 md:p-5 ${
                   isLight ? 'bg-white border-gray-200' : 'bg-[#16110F] border-white/10'
                 }`}
               >
@@ -289,7 +296,7 @@ export default function HomePage() {
                   </div>
                 ) : (
                   <ProductCarousel
-                    label={settings.subtitle || 'Selected for you'}
+                    label={settings.subtitle || 'Popular items'}
                     title={settings.title || section.label}
                     products={carouselProducts}
                     variant="home"
@@ -305,6 +312,7 @@ export default function HomePage() {
         // 6. COMBO PACKS FEATURE
         if (type === 'combo-packs') {
           const comboProducts = uniqueProducts(products.filter((p) => p.category === 'combo'));
+          if (!comboProducts.length) return null;
           return (
             <div key={id} className="max-w-[1440px] mx-auto px-3 md:px-6">
               <div
@@ -376,74 +384,99 @@ export default function HomePage() {
 
         // 8. REVIEWS & FAQ ACCORDION SECTION
         if (type === 'reviews-faq') {
+          const reviewsContentId = `home-reviews-${id}`;
+          const faqsContentId = `home-faqs-${id}`;
           const faqsList = settings.faqs || [
-            { q: 'How do I actually place an order?', a: 'Pick your bottles, add them to the cart, and checkout with your address. We call or message to confirm timing.' },
-            { q: 'Do you deliver after dark?', a: 'Yes, for many areas in the valley. We will tell you honestly when we confirm the order.' },
-            { q: 'Why do I need to confirm I am 18+?', a: 'It is the law, and our riders check ID at the door.' },
+            { q: 'Where do you deliver?', a: 'We serve Kathmandu, Lalitpur and Bhaktapur Valley.' },
+            { q: 'When are deliveries available?', a: pageBuilder?.header?.hours || 'Delivery hours are 10:00 PM to 4:00 AM (NST).' },
+            { q: 'Do I need to show ID?', a: 'Customers must be 18 or older. A valid ID may be requested at delivery.' },
           ];
 
           return (
             <section key={id} className="max-w-[1440px] mx-auto px-3 md:px-6 grid grid-cols-1 md:grid-cols-2 gap-4">
-              {/* REVIEWS CARD */}
+              {/* CUSTOMER REVIEWS */}
               <div
-                className={`border rounded-2xl p-5 md:p-6 flex flex-col justify-between shadow-sm ${
+                className={`border rounded-2xl ${reviewsExpanded ? 'p-4 md:p-6' : 'p-2.5 md:p-3'} flex flex-col shadow-sm ${
                   isLight ? 'bg-white border-gray-200' : 'bg-[#16110F] border-white/10'
                 }`}
               >
-                <div>
-                  <div className="flex justify-between items-center mb-4">
-                    <div>
-                      <span className="text-[10px] font-bold uppercase tracking-widest text-[#C9A84C]">VERIFIED FEEDBACK</span>
-                      <h3 className={`text-xl font-bold mt-0.5 ${isLight ? 'text-gray-900' : 'text-white'}`}>{settings.reviewsTitle || 'Customer Reviews'}</h3>
-                    </div>
+                <div className={`${reviewsExpanded ? 'mb-3' : ''} flex items-center justify-between gap-3`}>
+                  <div>
+                    <p className="text-[11px] font-semibold uppercase tracking-wide text-[#9A6B10]">Customer feedback</p>
+                    <h3 className={`mt-1 text-2xl font-semibold ${isLight ? 'text-gray-900' : 'text-white'}`}>
+                      {settings.reviewsTitle || 'Customer reviews'}
+                    </h3>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-2">
+                    <button type="button" onClick={() => setPage('reviews')} className="text-sm font-medium text-[#9A6B10] hover:underline">
+                      All reviews
+                    </button>
                     <button
-                      onClick={() => setPage('reviews')}
-                      className="border border-[#C9A84C]/40 text-[#C9A84C] hover:bg-[#C9A84C] hover:text-black text-[10px] font-bold uppercase tracking-wider px-3 py-1 rounded-full transition-all flex items-center gap-1"
+                      type="button"
+                      onClick={() => setReviewsExpanded((expanded) => !expanded)}
+                      aria-label={`${reviewsExpanded ? 'Collapse' : 'Expand'} customer reviews`}
+                      aria-expanded={reviewsExpanded}
+                      aria-controls={reviewsContentId}
+                      className={`inline-flex ${reviewsExpanded ? 'h-10 w-10' : 'h-8 w-8'} items-center justify-center rounded-full border transition-colors ${
+                        isLight ? 'border-gray-300 text-gray-700 hover:bg-gray-100' : 'border-white/20 text-gray-200 hover:bg-white/10'
+                      }`}
                     >
-                      <Star className="w-3 h-3 fill-current" /> Add Review
+                      {reviewsExpanded ? <Minus className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
                     </button>
                   </div>
-
-                  <div className="space-y-3">
-                    {[
-                      { name: 'Aayush', area: 'Lazimpat', text: 'Got a call confirming the time, and rider came right on time.' },
-                      { name: 'Prakriti', area: 'Jhamsikhel', text: 'Discrete packaging and original bottles. Exactly what I needed!' },
-                      { name: 'Sameer', area: 'Baneshwor', text: 'Super fast express delivery late at night. Highly recommended.' },
-                    ].map((r, i) => (
-                      <div key={i} className={`p-3 rounded-xl border ${isLight ? 'bg-gray-50 border-gray-200' : 'bg-black/40 border-white/5'}`}>
-                        <div className="flex gap-1 mb-1">
-                          {[1, 2, 3, 4, 5].map((s) => (
-                            <Star key={s} className="w-3 h-3 fill-[#C9A84C] text-[#C9A84C]" />
-                          ))}
-                        </div>
-                        <p className={`text-xs italic ${isLight ? 'text-gray-700' : 'text-gray-300'}`}>&ldquo;{r.text}&rdquo;</p>
-                        <div className="flex justify-between items-center mt-2 text-[10px] font-bold">
-                          <span className={isLight ? 'text-gray-900' : 'text-white'}>{r.name}</span>
-                          <span className="text-[#888888]">{r.area}</span>
-                        </div>
+                </div>
+                <div id={reviewsContentId} hidden={!reviewsExpanded} className="space-y-3">
+                  {storeTestimonials.slice(0, 3).map((review) => (
+                    <article key={review.id} className={`rounded-lg border p-3 ${
+                      isLight ? 'border-gray-200 bg-gray-50' : 'border-white/10 bg-black/20'
+                    }`}>
+                      <div className="flex items-center gap-0.5" aria-label={`${review.rating} out of 5 stars`}>
+                        {Array.from({ length: 5 }, (_, index) => (
+                          <Star key={index} className={`h-4 w-4 ${index < review.rating ? 'fill-[#C9A84C] text-[#C9A84C]' : 'text-gray-300'}`} />
+                        ))}
                       </div>
-                    ))}
-                  </div>
+                      <p className={`mt-1 text-[14px] leading-[18px] line-clamp-2 md:line-clamp-1 ${isLight ? 'text-gray-700' : 'text-gray-300'}`}>
+                        “{review.text}”
+                      </p>
+                      <p className={`mt-1 text-xs font-medium ${isLight ? 'text-gray-500' : 'text-gray-400'}`}>
+                        {review.name} · {review.area}
+                      </p>
+                    </article>
+                  ))}
                 </div>
               </div>
 
               {/* FAQ ACCORDION CARD */}
               <div
-                className={`border rounded-2xl p-5 md:p-6 flex flex-col justify-between shadow-sm ${
+                className={`border rounded-2xl ${faqsExpanded ? 'p-4 md:p-6' : 'p-2.5 md:p-3'} flex flex-col shadow-sm ${
                   isLight ? 'bg-white border-gray-200' : 'bg-[#16110F] border-white/10'
                 }`}
               >
                 <div>
-                  <h3 className={`text-xl font-bold mb-4 ${isLight ? 'text-gray-900' : 'text-white'}`}>{settings.faqTitle || 'Common Questions'}</h3>
-                  <div className="space-y-2">
+                  <div className={`${faqsExpanded ? 'mb-4' : ''} flex items-center justify-between gap-3`}>
+                    <h3 className={`text-2xl font-bold ${isLight ? 'text-gray-900' : 'text-white'}`}>{settings.faqTitle || 'Common Questions'}</h3>
+                    <button
+                      type="button"
+                      onClick={() => setFaqsExpanded((expanded) => !expanded)}
+                      aria-label={`${faqsExpanded ? 'Collapse' : 'Expand'} common questions`}
+                      aria-expanded={faqsExpanded}
+                      aria-controls={faqsContentId}
+                      className={`inline-flex ${faqsExpanded ? 'h-10 w-10' : 'h-8 w-8'} shrink-0 items-center justify-center rounded-full border transition-colors ${
+                        isLight ? 'border-gray-300 text-gray-700 hover:bg-gray-100' : 'border-white/20 text-gray-200 hover:bg-white/10'
+                      }`}
+                    >
+                      {faqsExpanded ? <Minus className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
+                    </button>
+                  </div>
+                  <div id={faqsContentId} hidden={!faqsExpanded} className="space-y-2">
                     {faqsList.map((item, idx) => (
                       <FaqItem key={idx} item={item} isLight={isLight} />
                     ))}
                   </div>
                 </div>
 
-                <div className="pt-4 mt-4 border-t border-white/10 text-right">
-                  <button onClick={() => setPage('faqs')} className="text-xs font-bold text-[#C9A84C] hover:underline">
+                <div className={`${faqsExpanded ? 'pt-4 mt-4 border-t border-white/10' : 'mt-1'} text-right`}>
+                  <button onClick={() => setPage('faqs')} className="text-sm font-bold text-[#C9A84C] hover:underline">
                     See all FAQs →
                   </button>
                 </div>
@@ -461,9 +494,9 @@ export default function HomePage() {
 function FaqItem({ item, isLight }) {
   const [open, setOpen] = useState(false);
   return (
-    <div className={`border-b py-2.5 ${isLight ? 'border-gray-200' : 'border-white/10'}`}>
+    <div className={`border-b py-3 ${isLight ? 'border-gray-200' : 'border-white/10'}`}>
       <button onClick={() => setOpen(!open)} className="w-full flex justify-between items-center text-left gap-2 group">
-        <span className={`text-xs font-semibold ${isLight ? 'text-gray-800 group-hover:text-gray-900' : 'text-gray-200 group-hover:text-white'}`}>
+        <span className={`text-sm font-semibold ${isLight ? 'text-gray-800 group-hover:text-gray-900' : 'text-gray-200 group-hover:text-white'}`}>
           {item.q}
         </span>
         <ChevronDown className={`w-4 h-4 shrink-0 transition-transform ${open ? 'rotate-180 text-[#C9A84C]' : 'text-gray-400'}`} />

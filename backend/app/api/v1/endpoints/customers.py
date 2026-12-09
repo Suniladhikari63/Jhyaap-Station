@@ -1,12 +1,18 @@
 import uuid
 import random
 import json
+import logging
+import psycopg2
 from typing import Optional
 from datetime import datetime, timedelta
 from fastapi import APIRouter, HTTPException, status, Request, Depends
-from pydantic import BaseModel
+from pydantic import BaseModel, EmailStr, Field
+from jose import JWTError, jwt
+import httpx
+from starlette.concurrency import run_in_threadpool
 
 from app.core.security import get_password_hash, verify_password, create_access_token
+from app.core.phone import normalize_nepal_phone
 from app.core.config import settings
 from app.db.database import get_connection, is_postgres
 from app.models.customer import (
@@ -16,18 +22,162 @@ from app.models.customer import (
 from app.middleware.rate_limiter import limiter, get_rate_limit
 from app.middleware.auth import get_current_customer
 from app.middleware.auth import require_admin_permission
+from app.services import otp_service
+from app.services.email_service import EmailOTPDeliveryError, send_customer_login_otp
 
 router = APIRouter(prefix="/customers", tags=["customers"])
+logger = logging.getLogger(__name__)
 
 
 class CustomerAppDataPayload(BaseModel):
     data: object
 
 
+class CustomerEmailOTPRequest(BaseModel):
+    email: EmailStr
+
+
+class CustomerEmailOTPVerify(BaseModel):
+    email: EmailStr
+    otp_code: str = Field(pattern=r"^[0-9]{6}$")
+
+
+class CustomerGoogleLogin(BaseModel):
+    credential: str = Field(min_length=20, max_length=8192)
+
+
+class CustomerEmailProfile(BaseModel):
+    registration_token: str
+    name: str = Field(min_length=2, max_length=100)
+    phone_number: str = Field(min_length=10, max_length=16)
+
+
+class CustomerEmailAuthResponse(BaseModel):
+    requires_profile: bool
+    registration_token: Optional[str] = None
+    email: Optional[EmailStr] = None
+    name: Optional[str] = None
+    access_token: Optional[str] = None
+    token_type: str = "bearer"
+    customer: Optional[dict] = None
+
+
+def _row_to_dict(cursor, row) -> dict:
+    if isinstance(row, dict):
+        return dict(row)
+    return dict(zip((column[0] for column in cursor.description), row))
+
+
+def fetch_customer_by_email(email: str) -> Optional[dict]:
+    conn = get_connection()
+    cursor = conn.cursor()
+    try:
+        placeholder = "%s" if is_postgres(conn) else "?"
+        cursor.execute(
+            f"SELECT * FROM customers WHERE lower(trim(email)) = lower(trim({placeholder})) LIMIT 2",
+            (email.strip(),),
+        )
+        rows = cursor.fetchall()
+        if len(rows) > 1:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="This email is linked to multiple customer accounts. Please contact support.",
+            )
+        return _row_to_dict(cursor, rows[0]) if rows else None
+    finally:
+        cursor.close()
+        conn.close()
+
+
+def _find_customer_by_phone_variants(phone_number: str) -> Optional[dict]:
+    digits = normalize_nepal_phone(phone_number)
+    candidates = (digits, f"+977{digits}", f"977{digits}", f"0{digits}")
+    conn = get_connection()
+    cursor = conn.cursor()
+    try:
+        placeholder = "%s" if is_postgres(conn) else "?"
+        placeholders = ", ".join([placeholder] * len(candidates))
+        cursor.execute(
+            f"SELECT * FROM customers WHERE phone_number IN ({placeholders}) LIMIT 1",
+            candidates,
+        )
+        row = cursor.fetchone()
+        return _row_to_dict(cursor, row) if row else None
+    finally:
+        cursor.close()
+        conn.close()
+
+
+def _customer_auth_result(email: str, name: str = "") -> dict:
+    customer = fetch_customer_by_email(email)
+    if not customer:
+        return {
+            "requires_profile": True,
+            "registration_token": create_access_token(email, token_type="customer_registration"),
+            "email": email,
+            "name": name,
+        }
+    if not customer.get("is_active", True):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Customer account is deactivated.",
+        )
+    customer.pop("password_hash", None)
+    return {
+        "requires_profile": False,
+        "access_token": create_access_token(customer["id"], token_type="customer"),
+        "customer": customer,
+    }
+
+
+def _verify_google_credential(credential: str) -> tuple[str, str]:
+    if not settings.GOOGLE_CLIENT_ID:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Google sign-in is not configured.",
+        )
+    try:
+        response = httpx.get(
+            "https://oauth2.googleapis.com/tokeninfo",
+            params={"id_token": credential},
+            timeout=5.0,
+        )
+    except httpx.RequestError as error:
+        logger.warning("Google sign-in verification service is unavailable.")
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Google sign-in is temporarily unavailable.",
+        ) from error
+    if response.status_code != 200:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Google sign-in could not be verified.",
+        )
+    try:
+        claims = response.json()
+    except ValueError as error:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Google sign-in could not be verified.",
+        ) from error
+    if (
+        claims.get("aud") != settings.GOOGLE_CLIENT_ID
+        or claims.get("iss") not in {"accounts.google.com", "https://accounts.google.com"}
+        or str(claims.get("email_verified", "")).lower() != "true"
+        or not claims.get("email")
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Google sign-in could not be verified.",
+        )
+    return claims["email"].strip().lower(), claims.get("name", "").strip()
+
+
 CUSTOMER_APP_DATA_DEFAULTS = {
     "cart": [],
     "addresses": [],
     "reviews": [],
+    "hidden_order_ids": [],
 }
 
 
@@ -637,6 +787,170 @@ def verify_otp_login(request: Request, payload: CustomerOTPVerify):
         "token_type": "bearer",
         "customer": customer
     }
+
+
+@router.post("/email-otp/request")
+@limiter.limit(get_rate_limit("auth"))
+async def request_customer_email_otp(request: Request, payload: CustomerEmailOTPRequest):
+    email = str(payload.email).strip().lower()
+    if await otp_service.is_email_on_cooldown(email):
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Please wait before requesting another code.",
+        )
+
+    code = otp_service.generate_otp_code()
+    await otp_service.store_email_otp(email, code)
+    try:
+        await run_in_threadpool(send_customer_login_otp, email, code)
+    except EmailOTPDeliveryError as error:
+        await otp_service.clear_email_otp(email)
+        logger.warning("Customer sign-in email could not be delivered.")
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Email verification is temporarily unavailable. Please try again.",
+        ) from error
+
+    return {
+        "message": "If this email can be verified, a sign-in code has been sent.",
+        "expires_in": settings.OTP_EXPIRE_SECONDS,
+    }
+
+
+@router.post("/email-otp/verify", response_model=CustomerEmailAuthResponse)
+@limiter.limit(get_rate_limit("auth"))
+async def verify_customer_email_otp(request: Request, payload: CustomerEmailOTPVerify):
+    email = str(payload.email).strip().lower()
+    verified, reason = await otp_service.verify_email_otp(email, payload.otp_code)
+    if not verified:
+        messages = {
+            "expired_or_not_found": "Code expired or not found. Please request a new one.",
+            "too_many_attempts": "Too many incorrect attempts. Please request a new code.",
+            "incorrect": "Incorrect verification code.",
+        }
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=messages.get(reason, "Verification failed."),
+        )
+    return _customer_auth_result(email)
+
+
+@router.post("/google", response_model=CustomerEmailAuthResponse)
+@limiter.limit(get_rate_limit("auth"))
+def customer_google_login(request: Request, payload: CustomerGoogleLogin):
+    email, name = _verify_google_credential(payload.credential)
+    return _customer_auth_result(email, name)
+
+
+@router.post("/email-auth/complete-profile", response_model=CustomerLoginResponse)
+@limiter.limit(get_rate_limit("auth"))
+def complete_customer_email_profile(request: Request, payload: CustomerEmailProfile):
+    try:
+        claims = jwt.decode(
+            payload.registration_token,
+            settings.SECRET_KEY,
+            algorithms=["HS256"],
+        )
+    except JWTError as error:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Your sign-up session expired. Please verify your email again.",
+        ) from error
+    email = str(claims.get("sub") or "").strip().lower()
+    if claims.get("type") != "customer_registration" or not email:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Your sign-up session is invalid. Please verify your email again.",
+        )
+
+    try:
+        phone_number = normalize_nepal_phone(payload.phone_number)
+    except ValueError as error:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=str(error),
+        ) from error
+
+    conn = get_connection()
+    cursor = conn.cursor()
+    try:
+        placeholder = "%s" if is_postgres(conn) else "?"
+        if is_postgres(conn):
+            cursor.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", (email,))
+        cursor.execute(
+            f"SELECT * FROM customers WHERE lower(trim(email)) = lower(trim({placeholder})) LIMIT 2",
+            (email,),
+        )
+        email_rows = cursor.fetchall()
+        if len(email_rows) > 1:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="This email is linked to multiple customer accounts. Please contact support.",
+            )
+        if email_rows:
+            customer = _row_to_dict(cursor, email_rows[0])
+            if not customer.get("is_active", True):
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail="Customer account is deactivated.",
+                )
+            conn.commit()
+            customer.pop("password_hash", None)
+            return {
+                "access_token": create_access_token(customer["id"], token_type="customer"),
+                "customer": customer,
+            }
+
+        candidates = (phone_number, f"+977{phone_number}", f"977{phone_number}", f"0{phone_number}")
+        candidate_placeholders = ", ".join([placeholder] * len(candidates))
+        cursor.execute(
+            f"SELECT id FROM customers WHERE phone_number IN ({candidate_placeholders}) LIMIT 1",
+            candidates,
+        )
+        if cursor.fetchone():
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="That phone number is already linked to another account.",
+            )
+
+        now = datetime.now().isoformat()
+        customer_id = str(uuid.uuid4())
+        cursor.execute(
+            f"""INSERT INTO customers
+                (id, name, phone_number, email, password_hash, address, is_active, created_at, updated_at)
+                VALUES ({', '.join([placeholder] * 9)})
+                RETURNING *""",
+            (
+                customer_id,
+                payload.name.strip(),
+                phone_number,
+                email,
+                "",
+                None,
+                True,
+                now,
+                now,
+            ),
+        )
+        customer = _row_to_dict(cursor, cursor.fetchone())
+        conn.commit()
+        customer.pop("password_hash", None)
+        return {
+            "access_token": create_access_token(customer_id, token_type="customer"),
+            "customer": customer,
+        }
+    except psycopg2.errors.UniqueViolation as error:
+        conn.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="This email or phone number is already linked to another account.",
+        ) from error
+    except HTTPException:
+        conn.rollback()
+        raise
+    finally:
+        cursor.close()
+        conn.close()
 
 
 @router.put("/{customer_id}/complete-profile", response_model=CustomerResponse)

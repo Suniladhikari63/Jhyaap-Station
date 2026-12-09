@@ -67,6 +67,50 @@ export async function verifyOtp(phoneNumber, otpCode) {
   };
 }
 
+export async function requestCustomerEmailOtp(email) {
+  const res = await fetch(`${API_BASE}/api/v1/customers/email-otp/request`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email }),
+  });
+  const body = await jsonOrText(res).catch(() => null);
+  if (!res.ok) throw new JhyaapAuthAPIError(res.status, body || 'Unable to send an email verification code.');
+  return body;
+}
+
+export async function verifyCustomerEmailOtp(email, otpCode) {
+  const res = await fetch(`${API_BASE}/api/v1/customers/email-otp/verify`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, otp_code: otpCode }),
+  });
+  const body = await jsonOrText(res).catch(() => null);
+  if (!res.ok) throw new JhyaapAuthAPIError(res.status, body || 'Unable to verify the email code.');
+  return body;
+}
+
+export async function loginCustomerWithGoogle(credential) {
+  const res = await fetch(`${API_BASE}/api/v1/customers/google`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ credential }),
+  });
+  const body = await jsonOrText(res).catch(() => null);
+  if (!res.ok) throw new JhyaapAuthAPIError(res.status, body || 'Unable to sign in with Google.');
+  return body;
+}
+
+export async function completeCustomerEmailProfile(registrationToken, profile) {
+  const res = await fetch(`${API_BASE}/api/v1/customers/email-auth/complete-profile`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ...profile, registration_token: registrationToken }),
+  });
+  const body = await jsonOrText(res).catch(() => null);
+  if (!res.ok) throw new JhyaapAuthAPIError(res.status, body || 'Unable to finish creating your account.');
+  return body;
+}
+
 export async function loginCustomer(phoneNumber, password) {
   const res = await fetch(`${API_BASE}/api/v1/customers/login`, {
     method: 'POST',

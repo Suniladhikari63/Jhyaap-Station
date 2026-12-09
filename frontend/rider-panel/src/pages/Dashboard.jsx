@@ -142,7 +142,7 @@ export default function Dashboard() {
           </section>
         )}
 
-        <section className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.5fr)_minmax(280px,0.7fr)]">
+        <section className="min-w-0">
           <div className="min-w-0">
             <div className="mb-3 flex items-end justify-between gap-3">
               <div>
@@ -170,20 +170,6 @@ export default function Dashboard() {
               </div>
             )}
           </div>
-
-          <aside className="rider-card p-5">
-            <p className="text-xs font-bold uppercase tracking-[0.15em] text-[#C9A84C]">Delivery routine</p>
-            <h2 className="mt-1 text-lg font-bold">Keep every handoff clear</h2>
-            <ol className="mt-4 space-y-4">
-              <RoutineStep number="01" title="Wait for dispatch approval" detail="Dispatch confirms or declines your assignment." />
-              <RoutineStep number="02" title="Confirm store pickup" detail="Record the handoff from the store before heading to the customer." />
-              <RoutineStep number="03" title="Record the amount collected" detail="Enter cash and rider-QR collections separately." />
-              <RoutineStep number="04" title="Hand over collections" detail="The business verifies and settles rider COD collections." />
-            </ol>
-            <Link to="/earnings" className="mt-5 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-white/10 px-4 text-sm font-semibold hover:border-[#C9A84C]/40 hover:text-[#C9A84C]">
-              View earnings & collections <ArrowRight className="h-4 w-4" />
-            </Link>
-          </aside>
         </section>
       </div>
     </div>
@@ -202,17 +188,5 @@ function SummaryCard({ icon: Icon, label, value, note }) {
         {note && <p className="mt-1 text-[11px] text-gray-500">{note}</p>}
       </div>
     </div>
-  )
-}
-
-function RoutineStep({ number, title, detail }) {
-  return (
-    <li className="flex gap-3">
-      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#C9A84C]/10 text-[10px] font-extrabold text-[#C9A84C]">{number}</span>
-      <div>
-        <p className="text-sm font-bold">{title}</p>
-        <p className="mt-0.5 text-xs leading-relaxed text-gray-400">{detail}</p>
-      </div>
-    </li>
   )
 }

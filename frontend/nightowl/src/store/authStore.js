@@ -26,14 +26,14 @@ export const useAuthStore = create((set, get) => ({
   isAuthenticated: Boolean(getCustomerAccessToken()),
   sessionExpired: false,
 
-  setBackendSession: (customer, accessToken) => {
+  setBackendSession: (customer, accessToken, authMethod = 'phone') => {
     const user = {
       id: customer.id,
       phone: customer.phone_number,
       email: customer.email || '',
       name: customer.name || 'Customer',
-      phoneVerified: true,
-      authMethod: 'backend',
+      phoneVerified: authMethod === 'phone',
+      authMethod,
     };
     localStorage.setItem(CUSTOMER_ACCESS_TOKEN_KEY, accessToken);
     saveSession(user);

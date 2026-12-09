@@ -697,6 +697,7 @@ def create_customer_order(request: Request, payload: OrderCreate, customer: dict
         "points_redeemed": points_to_redeem,
         "payment_screenshot": payload.payment_screenshot,
         "customer_phone": payload.customer_phone,
+        "alternative_phone": payload.alternative_phone,
         "delivery_location_url": payload.delivery_location_url,
         "created_at": datetime.now().isoformat(),
         "updated_at": datetime.now().isoformat()
@@ -709,7 +710,9 @@ def create_customer_order(request: Request, payload: OrderCreate, customer: dict
         from app.db.database import fetch_customer_by_id
         customer_record = fetch_customer_by_id(payload.customer_id)
         customer_name = customer_record.get("name", "Unknown") if customer_record else "Unknown"
-        customer_phone = customer_record.get("phone_number", "N/A") if customer_record else "N/A"
+        customer_phone = saved_order.get("customer_phone") or (
+            customer_record.get("phone_number", "N/A") if customer_record else "N/A"
+        )
         saved_order["customer_name"] = customer_name
         saved_order["customer_phone"] = customer_phone
 
@@ -731,7 +734,7 @@ def create_customer_order(request: Request, payload: OrderCreate, customer: dict
             user_id="admin",
             user_type="admin",
             title="New Order Received",
-            message=f"Order No {saved_order.get('order_number', 'N/A')} - Rs {saved_order['total']} | {customer_name} | {customer_phone} | {items_summary} | {order_time}",
+            message=f"Order No {saved_order.get('order_number', 'N/A')} - Rs {saved_order['total']} | {customer_name} | {customer_phone} | Alt: {saved_order.get('alternative_phone') or 'N/A'} | {items_summary} | {order_time}",
             notification_type="order_created",
             order_id=saved_order["id"]
         )
@@ -1327,6 +1330,7 @@ def get_order_tracking_by_number(
         "payment_status": order.get("payment_status"),
         "customer_name": order.get("customer_name"),
         "customer_phone": order.get("customer_phone"),
+        "alternative_phone": order.get("alternative_phone"),
         "delivery_location_url": order.get("delivery_location_url"),
     }
 

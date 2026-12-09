@@ -11,7 +11,6 @@ export default function ProductCard({ product, viewMode = 'grid', variant = 'def
   const { setPage, setSelectedProduct } = useAppStore();
   const { theme } = useThemeStore();
   const isLight = theme === 'light';
-  const isHomeVariant = variant === 'home';
   const isAvailable = product.inStock !== false;
   const [imageError, setImageError] = useState(false);
 
@@ -47,21 +46,20 @@ export default function ProductCard({ product, viewMode = 'grid', variant = 'def
   };
 
   return (
-    <div
-      onClick={handleCardClick}
-      className={`group relative overflow-hidden ${isHomeVariant ? 'rounded-2xl' : 'rounded-[20px]'} border cursor-pointer transition-all duration-200 hover:-translate-y-0.5 hover:border-gold-primary/60 hover:shadow-[0_16px_32px_rgba(0,0,0,0.22)] ${
-        viewMode === 'list' ? 'flex-row h-40 w-full' : 'flex-col h-full w-full'
-      } box-border select-none ${
+    <article
+      className={`group relative overflow-hidden rounded-xl border transition-colors duration-150 hover:border-[#C9A84C]/70 ${
+        viewMode === 'list' ? 'flex h-40 w-full' : 'flex h-full w-full flex-col'
+      } box-border ${
         isLight 
-          ? 'bg-white border-gray-200 hover:shadow-[0_8px_24px_rgba(0,0,0,0.12)]' 
-          : 'bg-[#151515] border-white/[0.12]'
+          ? 'bg-white border-gray-200'
+          : 'bg-[#181715] border-white/[0.12]'
       }`}
     >
       {/* Image */}
-      <div className={`relative flex-shrink-0 flex items-center justify-center ${isLight ? 'bg-gray-50' : 'bg-[#f7f1e8]'} overflow-hidden ${
+      <div className={`relative flex-shrink-0 flex items-center justify-center bg-[#f5f4f0] overflow-hidden ${
         viewMode === 'list'
-          ? `h-full w-[34%] ${isHomeVariant ? 'rounded-l-2xl' : 'rounded-l-[20px]'}`
-          : `h-[148px] sm:h-[132px] lg:h-[172px] ${isHomeVariant ? 'rounded-t-2xl' : 'rounded-t-[28px]'}`
+          ? 'h-full w-[34%]'
+          : 'h-[148px] sm:h-[132px] lg:h-[172px]'
       }`}>
         {!isAvailable && (
           <span className="absolute right-2 top-2 z-10 rounded bg-gray-900/85 px-2 py-1 text-[9px] font-bold text-white">
@@ -70,7 +68,7 @@ export default function ProductCard({ product, viewMode = 'grid', variant = 'def
         )}
 
         {discount > 0 && (
-          <span className="absolute top-2 left-2 z-10 rounded-[4px] bg-gold-primary px-1.5 py-0.5 text-[8px] font-bold text-black sm:text-[7px]">
+          <span className="absolute top-2 left-2 z-10 rounded-md bg-gold-primary px-2 py-1 text-[10px] font-semibold text-black">
             {discount}% OFF
           </span>
         )}
@@ -97,29 +95,31 @@ export default function ProductCard({ product, viewMode = 'grid', variant = 'def
 
       {/* Info */}
       <div className={`flex min-w-0 flex-col ${
-        viewMode === 'list' ? 'flex-1 justify-center items-start gap-1 px-3 py-2 text-left sm:px-4' : 'flex-1 px-2.5 pt-2 pb-2.5 gap-1 sm:px-3 sm:pt-2.5 sm:pb-3 lg:px-4 lg:pt-3 lg:pb-4'
+        viewMode === 'list' ? 'flex-1 justify-center items-start gap-1 px-3 py-2 text-left sm:px-4' : 'flex-1 items-start px-3 pt-3 pb-3 gap-1.5 sm:px-4'
       }`}>
-        <p className={`text-[9px] sm:text-[8px] font-semibold truncate ${
-          isLight ? 'text-gray-500' : 'text-[#888]'
+        <p className={`text-[11px] font-medium truncate ${
+          isLight ? 'text-gray-500' : 'text-gray-400'
         }`}>
           {product.brand}
         </p>
-        <h2 className={`font-semibold leading-snug line-clamp-2 min-h-[2.4em] ${
-          viewMode === 'list' ? 'text-[12px] sm:text-[13px]' : 'text-[12px] sm:text-[11px] lg:text-[14px]'
-        } ${
-          isLight ? 'text-gray-900' : 'text-white'
+        <h2 className={`w-full font-semibold leading-snug line-clamp-2 min-h-[2.4em] ${
+          viewMode === 'list' ? 'text-sm' : 'text-sm lg:text-[15px]'
         }`}>
-          {product.name}
+          <button type="button" onClick={handleCardClick} className={`text-left hover:underline underline-offset-2 ${
+            isLight ? 'text-gray-900' : 'text-white'
+          }`}>
+            {product.name}
+          </button>
         </h2>
 
         {/* Price row */}
-        <div className={`mt-0.5 flex items-baseline gap-1 ${viewMode === 'list' ? 'justify-start' : 'justify-center'}`}>
+        <div className="mt-1 flex items-baseline gap-2">
           <span className={`font-black ${
-            viewMode === 'list' ? 'text-[14px] sm:text-[15px]' : 'text-[15px] sm:text-[13px] lg:text-[18px]'
+            viewMode === 'list' ? 'text-base' : 'text-base lg:text-lg'
           } ${
             isLight ? 'text-gray-900' : 'text-white'
           }`}>
-            Rs.{product.price.toLocaleString()}
+            Rs. {product.price.toLocaleString()}
           </span>
           {product.originalPrice && (
             <span className={`text-[9px] sm:text-[9px] line-through ${
@@ -135,9 +135,7 @@ export default function ProductCard({ product, viewMode = 'grid', variant = 'def
           <button
             onClick={handleAddToCart}
             disabled={!isAvailable}
-            className={`flex min-h-11 items-center justify-center gap-1 ${isHomeVariant ? 'rounded-xl bg-gold-primary text-black hover:bg-[#e6c86a] disabled:cursor-not-allowed disabled:bg-gray-400 disabled:text-white' : 'rounded-full bg-gold-primary text-black hover:bg-[#e6c86a]'} px-4 py-2 text-[10px] sm:text-[10px] font-bold transition-colors ${
-              viewMode === 'list' ? 'mt-1.5 w-auto' : 'mt-2 w-full lg:mt-3 lg:text-[12px]'
-            }`}
+            className="mt-3 flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-gold-primary px-4 py-2 text-xs font-semibold text-black transition-colors hover:bg-[#e6c86a] disabled:cursor-not-allowed disabled:bg-gray-400 disabled:text-white"
           >
             {!isAvailable ? (
               'Out of stock'
@@ -156,7 +154,7 @@ export default function ProductCard({ product, viewMode = 'grid', variant = 'def
             className={`flex items-center justify-between rounded-[6px] border border-[#F5A623]/40 shadow-inner ${
               isLight ? 'bg-gray-100' : 'bg-[#0D0D0D]'
             } ${
-              viewMode === 'list' ? 'mt-1.5 px-2 py-[4px] w-auto' : 'mt-1 px-2 py-[5px] sm:mt-2 sm:px-1.5 sm:py-[6px] lg:mt-3 lg:px-2.5 lg:py-[7px]'
+              viewMode === 'list' ? 'mt-1.5 px-2 py-1 w-auto' : 'mt-3 w-full px-2 py-1.5'
             }`}
           >
             <button
@@ -182,6 +180,6 @@ export default function ProductCard({ product, viewMode = 'grid', variant = 'def
           </div>
         )}
       </div>
-    </div>
+    </article>
   );
 }

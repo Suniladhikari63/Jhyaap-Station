@@ -95,6 +95,7 @@ export function createBackendOrder(order) {
       coupon_code: order.couponCode || null,
       payment_screenshot: order.paymentScreenshot || null,
       customer_phone: order.customerPhone || null, // Include customer phone number
+      alternative_phone: order.alternativePhone || null,
       delivery_distance_km: order.deliveryDistanceKm,
       delivery_latitude: Number(order.address?.lat ?? order.address?.latitude),
       delivery_longitude: Number(order.address?.lng ?? order.address?.longitude),

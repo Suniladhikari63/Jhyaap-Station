@@ -45,6 +45,7 @@ export default function OrderTrackingPage() {
     },
     customerName: manualTracking.customer_name,
     customerPhone: manualTracking.customer_phone || user?.phone || null,
+    alternativePhone: manualTracking.alternative_phone || null,
     deliveryAddress: manualTracking.delivery_address,
     deliveryFee: manualTracking.delivery_fee,
     discountAmount: manualTracking.discount_amount,
@@ -307,6 +308,7 @@ export default function OrderTrackingPage() {
               <div className={`mt-4 border-t border-white/10 pt-4 text-sm ${secondaryText}`}>
                 <p><span className="font-semibold">Delivery address:</span> {order.deliveryAddress || order.address?.label || 'N/A'}</p>
                 <p className="mt-2"><span className="font-semibold">Phone:</span> {order.customerPhone || 'N/A'}</p>
+                {order.alternativePhone && <p className="mt-2"><span className="font-semibold">Alternative number:</span> {order.alternativePhone}</p>}
                 <p className="mt-2"><span className="font-semibold">Payment:</span> {order.paymentMethod || 'N/A'}</p>
               </div>
             </div>
@@ -316,7 +318,8 @@ export default function OrderTrackingPage() {
             <h2 className={`text-base font-semibold ${primaryText}`}>Customer details</h2>
             <div className="mt-4 space-y-2 text-sm">
               <p className={secondaryText}><span className="font-semibold">Name:</span> {user?.name || order.customerName || 'N/A'}</p>
-              <p className={secondaryText}><span className="font-semibold">Phone:</span> {user?.phone || order.customerPhone || 'N/A'}</p>
+              <p className={secondaryText}><span className="font-semibold">Phone:</span> {order.customerPhone || user?.phone || 'N/A'}</p>
+              {order.alternativePhone && <p className={secondaryText}><span className="font-semibold">Alternative number:</span> {order.alternativePhone}</p>}
               <p className={secondaryText}><span className="font-semibold">Address:</span> {order.address?.label || 'N/A'}</p>
               {order.address?.street && <p className={secondaryText}><span className="font-semibold">Street:</span> {order.address.street}</p>}
               {order.address?.area && <p className={secondaryText}><span className="font-semibold">Area:</span> {order.address.area}</p>}

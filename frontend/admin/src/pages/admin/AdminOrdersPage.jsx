@@ -142,6 +142,7 @@ export default function AdminOrdersPage() {
         } : order.deliveryRider || null,
         customer_name: order.customer_name || 'Unknown',
         customer_phone: order.customer_phone || null,
+        alternative_phone: order.alternative_phone || null,
         paymentMethod: order.payment_method || 'cod',
         paymentStatus: order.payment_status || 'pending',
         source: order.source || 'Website',
@@ -449,6 +450,7 @@ export default function AdminOrdersPage() {
       order.id,
       order.customer_name,
       order.customer_phone,
+      order.alternative_phone,
       order.delivery_address,
     ].filter(Boolean).join(' ').toLowerCase(),
   ])), [sorted]);
@@ -519,11 +521,12 @@ export default function AdminOrdersPage() {
       ? visibleOrders.filter((order) => selectedOrderIdSet.has(order.id))
       : visibleOrders;
     if (!exportSet.length) return;
-    const columns = ['Order ID', 'Customer', 'Phone', 'Items', 'Total', 'Payment', 'Order status', 'Source', 'Rider', 'Created'];
+    const columns = ['Order ID', 'Customer', 'Mobile phone', 'Alternative phone', 'Items', 'Total', 'Payment', 'Order status', 'Source', 'Rider', 'Created'];
     const rows = exportSet.map((order) => [
       orderLabel(order),
       order.customer_name || '',
       order.customer_phone || '',
+      order.alternative_phone || '',
       orderItemCount(order),
       Number(order.total || 0).toFixed(2),
       order.paymentStatus || 'pending',
@@ -782,6 +785,7 @@ export default function AdminOrdersPage() {
                             <td className="px-3 py-3">
                               <p className={`max-w-28 truncate font-semibold ${mainTextClass}`}>{order.customer_name || 'Unknown customer'}</p>
                               <p className={`mt-0.5 max-w-28 truncate text-[10px] ${mutedTextClass}`}>{order.customer_phone || '—'}</p>
+                              {order.alternative_phone && <p className={`max-w-28 truncate text-[10px] ${mutedTextClass}`}>Alt: {order.alternative_phone}</p>}
                             </td>
                             <td className={`px-3 py-3 ${mutedTextClass}`}>{orderItemCount(order)} items</td>
                             <td className={`px-3 py-3 font-semibold ${mainTextClass}`}>Rs {Number(order.total || 0).toLocaleString()}</td>
@@ -896,6 +900,11 @@ export default function AdminOrdersPage() {
                     <Phone className="h-3.5 w-3.5" /> Contact customer
                   </a>
                 )}
+                {selectedOrder.alternative_phone && (
+                  <a href={`tel:${selectedOrder.alternative_phone}`} className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-orange-500 px-2 text-[11px] font-semibold text-white">
+                    <Phone className="h-3.5 w-3.5" /> Contact alternative
+                  </a>
+                )}
                 {selectedOrder.delivery_location_url && (
                   <a href={selectedOrder.delivery_location_url} target="_blank" rel="noreferrer" className={`inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border px-2 text-[11px] font-semibold ${isLight ? 'border-gray-200 text-gray-700' : 'border-white/10 text-gray-200'}`}>
                     <MapPin className="h-3.5 w-3.5" /> View map
@@ -916,7 +925,10 @@ export default function AdminOrdersPage() {
               <section className={`mt-4 border-t pt-3 ${isLight ? 'border-gray-100' : 'border-white/10'}`}>
                 <h3 className={`flex items-center gap-2 text-xs font-bold ${mainTextClass}`}><CircleUserRound className="h-4 w-4 text-[#C9A84C]" /> Customer details</h3>
                 <p className={`mt-2 text-xs font-semibold ${mainTextClass}`}>{selectedOrder.customer_name || 'Unknown customer'}</p>
-                <p className={`mt-0.5 text-[10px] ${mutedTextClass}`}>{selectedOrder.customer_phone || 'Phone unavailable'}</p>
+                <p className={`mt-0.5 text-[10px] ${mutedTextClass}`}>Mobile: {selectedOrder.customer_phone || 'Phone unavailable'}</p>
+                {selectedOrder.alternative_phone && (
+                  <p className={`mt-0.5 text-[10px] ${mutedTextClass}`}>Alternative: {selectedOrder.alternative_phone}</p>
+                )}
                 <p className={`mt-1 text-[10px] leading-relaxed ${mutedTextClass}`}>{selectedOrder.delivery_address || 'Delivery address unavailable'}</p>
                 <div className={`mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[10px] ${mutedTextClass}`}>
                   <span>Source: {selectedOrder.source || 'Website'}</span>

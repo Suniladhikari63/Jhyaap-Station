@@ -2,7 +2,6 @@
 import { useParams } from 'react-router-dom';
 import {
   ArrowLeft,
-  BadgeCheck,
   Check,
   Minus,
   Plus,
@@ -65,6 +64,10 @@ export default function ProductDetailPage() {
   const discount = product.originalPrice
     ? Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)
     : 0;
+  const productSpecs = [
+    { label: 'Volume', value: product.volume },
+    { label: 'Alcohol', value: product.abv },
+  ].filter((spec) => spec.value);
 
   return (
     <div className={`min-h-screen pb-20 selection:bg-[#C9A84C]/30 ${
@@ -128,19 +131,18 @@ export default function ProductDetailPage() {
                 {product.name}
               </h1>
 
-              <p className={`mb-5 max-w-2xl text-sm leading-relaxed sm:text-base lg:mb-7 ${
-                isLight ? 'text-gray-600' : 'text-[#888888]'
-              }`}>
-                {product.description || "Indulge in the premium taste of original imports. Hand-selected for the night owls who value quality and prompt delivery."}
-              </p>
+              {product.description && (
+                <p className={`mb-5 max-w-2xl text-sm leading-relaxed sm:text-base lg:mb-7 ${
+                  isLight ? 'text-gray-600' : 'text-[#888888]'
+                }`}>
+                  {product.description}
+                </p>
+              )}
 
               {/* Specs Grid */}
-              <div className="mb-5 grid grid-cols-3 gap-2 sm:gap-3 lg:mb-7">
-                {[
-                  { label: 'Volume', value: product.volume || '750ml' },
-                  { label: 'Alcohol', value: product.abv || '40%' },
-                  { label: 'Original', value: '100% Genuine' },
-                ].map((spec) => (
+              {productSpecs.length > 0 && (
+                <div className="mb-5 grid grid-cols-2 gap-2 sm:gap-3 lg:mb-7">
+                  {productSpecs.map((spec) => (
                   <div key={spec.label} className={`rounded-xl border p-3 text-center sm:p-4 ${
                     isLight 
                       ? 'bg-gray-100 border-gray-200' 
@@ -150,7 +152,8 @@ export default function ProductDetailPage() {
                     <p className={`text-xs font-bold sm:text-sm ${isLight ? 'text-gray-900' : 'text-[#F5ECD7]'}`}>{spec.value}</p>
                   </div>
                 ))}
-              </div>
+                </div>
+              )}
 
               {/* Pricing & Cart Action */}
               <div className={`mt-auto border-t pt-5 sm:pt-6 ${isLight ? 'border-gray-200' : 'border-white/5'}`}>
@@ -214,11 +217,11 @@ export default function ProductDetailPage() {
                 <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-3 lg:mt-6">
                   <div className={`flex items-center gap-2 rounded-xl border px-3 py-2.5 ${isLight ? 'border-gray-200 bg-gray-50' : 'border-white/10 bg-black/20'}`}>
                     <Truck className="h-4 w-4 flex-shrink-0 text-[#C9A84C]" />
-                    <span className={`text-xs font-medium ${isLight ? 'text-gray-600' : 'text-[#DDDDDD]'}`}>Fast Valley Delivery</span>
+                    <span className={`text-xs font-medium ${isLight ? 'text-gray-600' : 'text-[#DDDDDD]'}`}>Kathmandu Valley delivery</span>
                   </div>
                   <div className={`flex items-center gap-2 rounded-xl border px-3 py-2.5 ${isLight ? 'border-gray-200 bg-gray-50' : 'border-white/10 bg-black/20'}`}>
                     <ShieldCheck className="h-4 w-4 flex-shrink-0 text-[#C9A84C]" />
-                    <span className={`text-xs font-medium ${isLight ? 'text-gray-600' : 'text-[#DDDDDD]'}`}>100% Genuine Sip</span>
+                    <span className={`text-xs font-medium ${isLight ? 'text-gray-600' : 'text-[#DDDDDD]'}`}>18+ · ID may be requested</span>
                   </div>
                 </div>
               </div>

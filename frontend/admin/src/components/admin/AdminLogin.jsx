@@ -1,9 +1,10 @@
 ﻿import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Lock, Mail, Eye, EyeOff, Store } from 'lucide-react';
+import { Lock, Mail, Eye, EyeOff } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useThemeStore } from '@/store/themeStore';
 import { ADMIN_BASE_PATH } from '@/lib/adminRoutes';
+import BrandLogo from '@/components/BrandLogo';
 
 export default function AdminLogin() {
   const { theme } = useThemeStore();
@@ -68,9 +69,7 @@ export default function AdminLogin() {
       } rounded-lg border p-8`}>
         {/* Logo */}
         <div className="text-center mb-8">
-          <div className="mb-4 inline-flex h-12 w-12 items-center justify-center rounded-md bg-[#946919]">
-            <Store className="h-6 w-6 text-white" />
-          </div>
+        <BrandLogo size="md" className="mb-4" />
           <h1 className={`text-2xl font-bold ${isLight ? 'text-gray-900' : 'text-white'}`}>
             Jhyaap Station
           </h1>

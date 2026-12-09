@@ -8,6 +8,48 @@ from app.core.config import settings
 from app.services.order_access import create_order_email_access_token
 
 
+class EmailOTPDeliveryError(RuntimeError):
+    pass
+
+
+def send_customer_login_otp(email: str, code: str) -> None:
+    if not all((settings.SMTP_HOST, settings.SMTP_USERNAME, settings.SMTP_PASSWORD)):
+        raise EmailOTPDeliveryError("SMTP email delivery is not configured.")
+
+    message = EmailMessage()
+    message["Subject"] = "Your Jhyaap Station sign-in code"
+    message["From"] = settings.SMTP_FROM_EMAIL or settings.SMTP_USERNAME
+    message["To"] = email
+    message.set_content(
+        f"Your Jhyaap Station verification code is {code}.\n\n"
+        f"It expires in {settings.OTP_EXPIRE_SECONDS // 60} minutes. "
+        "If you did not request this code, you can ignore this email."
+    )
+    message.add_alternative(
+        f"""
+        <div style="max-width:480px;margin:0 auto;padding:24px;color:#2b2118;font-family:Arial,sans-serif;">
+          <p style="margin:0 0 8px;color:#8a6a2f;font-size:12px;font-weight:700;letter-spacing:1px;">JHYAAP STATION</p>
+          <h1 style="margin:0 0 16px;font-size:22px;">Your sign-in code</h1>
+          <p style="margin:0 0 20px;line-height:1.6;">Enter this one-time code to sign in or create your account.</p>
+          <p style="display:inline-block;margin:0 0 18px;padding:14px 20px;border:1px solid #e6dfd1;border-radius:8px;background:#faf8f3;font-size:28px;font-weight:700;letter-spacing:8px;">{code}</p>
+          <p style="margin:0;color:#6b6258;font-size:13px;">This code expires in {settings.OTP_EXPIRE_SECONDS // 60} minutes. If you did not request it, ignore this email.</p>
+        </div>
+        """,
+        subtype="html",
+    )
+
+    try:
+        with smtplib.SMTP(settings.SMTP_HOST, settings.SMTP_PORT, timeout=15) as smtp:
+            if settings.SMTP_USE_TLS:
+                smtp.starttls()
+            smtp.login(settings.SMTP_USERNAME, settings.SMTP_PASSWORD)
+            refused_recipients = smtp.send_message(message)
+            if refused_recipients:
+                raise smtplib.SMTPRecipientsRefused(refused_recipients)
+    except (OSError, smtplib.SMTPException) as error:
+        raise EmailOTPDeliveryError("SMTP could not deliver the sign-in code.") from error
+
+
 def send_order_notification(order: dict, customer_email: str | None = None) -> bool:
     if not all((settings.SMTP_HOST, settings.SMTP_USERNAME, settings.SMTP_PASSWORD)):
         print("Order email skipped: SMTP configuration is incomplete.")
@@ -16,6 +58,7 @@ def send_order_notification(order: dict, customer_email: str | None = None) -> b
     order_number = order.get("order_number") or "N/A"
     customer_name = order.get("customer_name") or "Unknown customer"
     customer_phone = order.get("customer_phone") or "N/A"
+    alternative_phone = order.get("alternative_phone") or "N/A"
     delivery_address = order.get("delivery_address") or "N/A"
     total = float(order.get("total") or 0)
     subtotal = float(order.get("subtotal") or 0)
@@ -57,6 +100,7 @@ def send_order_notification(order: dict, customer_email: str | None = None) -> b
         f"Order ID: {order.get('id')}\n"
         f"Customer: {customer_name}\n"
         f"Phone: {customer_phone}\n"
+        f"Alternative phone: {alternative_phone}\n"
         f"Delivery address: {delivery_address}\n"
         f"Payment method: {order.get('payment_method') or 'N/A'}\n"
         f"Payment status: {order.get('payment_status') or 'N/A'}\n"
@@ -80,6 +124,7 @@ def send_order_notification(order: dict, customer_email: str | None = None) -> b
         <h2 style="margin:20px 0 8px;font-size:17px;">Customer & delivery</h2>
         <p style="margin:0 0 4px;"><strong>Customer:</strong> {escape(str(customer_name))}</p>
         <p style="margin:0 0 4px;"><strong>Phone:</strong> {escape(str(customer_phone))}</p>
+        <p style="margin:0 0 4px;"><strong>Alternative phone:</strong> {escape(str(alternative_phone))}</p>
         <p style="margin:0 0 4px;"><strong>Address:</strong> {escape(str(delivery_address))}</p>
         <p style="margin:0 0 4px;"><strong>Payment:</strong> {escape(str(order.get('payment_method') or 'N/A'))}</p>
         <p style="margin:0 0 4px;"><strong>Payment status:</strong> {escape(str(order.get('payment_status') or 'N/A'))}</p>

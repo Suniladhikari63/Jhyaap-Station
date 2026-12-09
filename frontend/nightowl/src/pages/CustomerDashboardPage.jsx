@@ -34,6 +34,7 @@ import { useThemeStore } from '@/store/themeStore';
 import { useLoyaltyStore, POINTS_TO_RUPEE, POINTS_PER_100_RS } from '@/store/loyaltyStore';
 import { requestOtp, verifyOtp } from '@/lib/jhyaapAuthAPI';
 import { getBackendCustomerOrders, getDeliveryRating, submitDeliveryRating, changeCustomerPassword, deleteCustomerAccount, cancelOrder } from '@/lib/backendAPI';
+import { getCustomerAppData, putCustomerAppData } from '@/lib/customerDataAPI';
 import { whatsappLinks } from '@/lib/whatsapp';
 
 const DEFAULT_NOTIFICATION_PREFERENCES = { sms: true, whatsapp: true, email: false };
@@ -149,8 +150,11 @@ export default function CustomerDashboardPage() {
   const [notificationPreferences, setNotificationPreferences] = useState(() => readNotificationPreferences(user?.id));
   const [preferencesUserId, setPreferencesUserId] = useState(user?.id);
   const ordersRefreshRef = useRef(null);
+  const hiddenOrderIdsRef = useRef(new Set());
+  const [clearHistoryLoading, setClearHistoryLoading] = useState(false);
 
   useEffect(() => {
+    hiddenOrderIdsRef.current = new Set();
     setPreferencesUserId(user?.id);
     setNotificationPreferences(readNotificationPreferences(user?.id));
   }, [user?.id]);
@@ -166,10 +170,18 @@ export default function CustomerDashboardPage() {
 
   const fetchOrders = useCallback(() => {
     if (!user?.id || ordersRefreshRef.current) return ordersRefreshRef.current;
-    const refresh = getBackendCustomerOrders(user.id)
-      .then((remoteOrders) => {
+    const refresh = Promise.all([
+      getBackendCustomerOrders(user.id),
+      getCustomerAppData('hidden_order_ids'),
+    ])
+      .then(([remoteOrders, savedHiddenOrderIds]) => {
         if (!Array.isArray(remoteOrders)) return;
-        hydrateOrders(remoteOrders.map((order) => ({
+        const hiddenOrderIds = new Set([
+          ...(Array.isArray(savedHiddenOrderIds?.data) ? savedHiddenOrderIds.data : []),
+          ...hiddenOrderIdsRef.current,
+        ].map((orderId) => String(orderId)));
+        hiddenOrderIdsRef.current = hiddenOrderIds;
+        hydrateOrders(remoteOrders.filter((order) => !hiddenOrderIds.has(String(order.id))).map((order) => ({
           ...order,
           items: Array.isArray(order.items) ? order.items : [],
           subtotal: Number(order.subtotal || 0),
@@ -179,6 +191,7 @@ export default function CustomerDashboardPage() {
           total: Number(order.total || 0),
           paymentMethod: order.payment_method || 'N/A',
           paymentStatus: order.payment_status || 'pending',
+          alternativePhone: order.alternative_phone || order.alternativePhone || null,
           deliveryAddress: order.delivery_address || '',
           status: order.status === 'pending' ? 'placed' : order.status,
           orderNumber: order.order_number || order.orderNumber,
@@ -976,16 +989,33 @@ export default function CustomerDashboardPage() {
                     </p>
                     {orders.length > 0 && (
                       <button
-                        onClick={() => {
-                          if (confirm('Are you sure you want to clear your order history? This action cannot be undone.')) {
-                            // Clear orders from local store
+                        disabled={clearHistoryLoading}
+                        onClick={async () => {
+                          if (clearHistoryLoading || !confirm('Clear your order history from this account? Past orders will remain on business records and will not appear here again.')) return;
+                          setClearHistoryLoading(true);
+                          const existingHiddenOrderIds = hiddenOrderIdsRef.current;
+                          const hiddenOrderIds = new Set([
+                            ...existingHiddenOrderIds,
+                            ...orders.map((order) => String(order.id)),
+                          ]);
+                          hiddenOrderIdsRef.current = hiddenOrderIds;
+                          try {
+                            await putCustomerAppData('hidden_order_ids', [...hiddenOrderIds]);
                             const { clearOrders } = useOrdersStore.getState();
                             clearOrders();
+                            showActionFeedback('Order history cleared from this account.');
+                          } catch (error) {
+                            hiddenOrderIdsRef.current = existingHiddenOrderIds;
+                            console.error('Customer order history could not be cleared:', error);
+                            showActionFeedback(error.message || 'Order history could not be cleared. Please try again.', 'error');
+                            void fetchOrders();
+                          } finally {
+                            setClearHistoryLoading(false);
                           }
                         }}
-                        className={`text-xs md:text-sm font-semibold transition-colors ${isLight ? 'text-red-600 hover:text-red-700' : 'text-red-400 hover:text-red-300'}`}
+                        className={`text-xs md:text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${isLight ? 'text-red-600 hover:text-red-700' : 'text-red-400 hover:text-red-300'}`}
                       >
-                        Clear history
+                        {clearHistoryLoading ? 'Clearing...' : 'Clear history'}
                       </button>
                     )}
                   </div>

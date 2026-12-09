@@ -1,7 +1,7 @@
 import { useAppStore } from '@/store/appStore';
 import { useAuthStore } from '@/store/authStore';
 import { useCartStore } from '@/store/cartStore';
-import { useCatalogStore, useCategories } from '@/store/catalogStore';
+import { useCategories } from '@/store/catalogStore';
 import { useThemeStore } from '@/store/themeStore';
 import { Grid, Home, ShoppingBag, ShoppingCart, User, X } from 'lucide-react';
 import { useState } from 'react';
@@ -23,14 +23,10 @@ export default function BottomNav() {
   const totalItems = useCartStore((s) => s.getTotalItems());
   const user = useAuthStore((s) => s.user);
   const categories = useCategories();
-  const pageBuilder = useCatalogStore((s) => s.pageBuilder);
   const { theme } = useThemeStore();
   const isLight = theme === 'light';
 
   const [openCategories, setOpenCategories] = useState(false);
-
-  // Design system variant from Page Builder: 'mui' | 'antd' | 'figma' | 'classic'
-  const navStyle = pageBuilder?.theme?.designSystem || 'mui';
 
   const handleNav = (page) => {
     setSearchQuery('');
@@ -53,16 +49,6 @@ export default function BottomNav() {
     setPage('products');
     setOpenCategories(false);
   };
-
-  // Dynamic container styling based on Design System
-  const containerClass =
-    navStyle === 'figma'
-      ? 'mx-auto flex max-w-[580px] items-center justify-between gap-1 rounded-full border border-white/20 bg-[#16110F]/85 p-1.5 shadow-[0_20px_40px_rgba(0,0,0,0.6)] backdrop-blur-2xl'
-      : navStyle === 'antd'
-      ? 'mx-auto flex max-w-[640px] items-center justify-between gap-1 rounded-xl border border-gray-200 bg-white p-1 shadow-lg dark:bg-[#121212] dark:border-white/10'
-      : isLight
-      ? 'mx-auto flex max-w-[640px] items-center justify-between gap-1 rounded-[28px] border border-gray-200 bg-gray-50/90 p-1 shadow-md'
-      : 'mx-auto flex max-w-[640px] items-center justify-between gap-1 rounded-[28px] border border-white/10 bg-[#0D0D0D]/95 p-1 shadow-2xl';
 
   return (
     <>
@@ -106,8 +92,10 @@ export default function BottomNav() {
       )}
 
       {/* BOTTOM NAV BAR */}
-      <div className="fixed inset-x-0 bottom-0 z-[1005] px-2 pb-2 pt-1 md:hidden pointer-events-auto">
-        <div className={containerClass}>
+      <div className={`fixed inset-x-0 bottom-0 z-[1005] border-t px-2 pb-[calc(0.25rem+env(safe-area-inset-bottom))] pt-1 md:hidden pointer-events-auto ${
+        isLight ? 'border-gray-200 bg-white' : 'border-white/10 bg-[#11100f]'
+      }`}>
+        <div className="mx-auto flex max-w-[640px] items-center justify-between gap-1">
           {navItems.map((item) => {
             const isActive =
               item.page === 'home'
@@ -120,19 +108,9 @@ export default function BottomNav() {
                 ? currentPage === 'profile' || currentPage === 'login'
                 : currentPage === item.page;
 
-            // MUI 3 active pill indicator vs AntD active border vs Figma glowing glass
-            let buttonActiveStyle = 'text-[#888888] hover:text-white';
-            if (isActive) {
-              if (navStyle === 'mui') {
-                buttonActiveStyle = 'bg-[#F4B63F]/20 text-[#F4B63F] font-bold rounded-full shadow-sm';
-              } else if (navStyle === 'antd') {
-                buttonActiveStyle = 'border-b-2 border-[#F4B63F] text-[#F4B63F] font-bold rounded-none';
-              } else if (navStyle === 'figma') {
-                buttonActiveStyle = 'bg-gradient-to-r from-[#F4B63F]/30 to-[#F4B63F]/10 text-[#F4B63F] font-black rounded-full border border-[#F4B63F]/40 shadow-lg';
-              } else {
-                buttonActiveStyle = 'bg-[#F4B63F]/15 text-[#F4B63F] font-bold rounded-full';
-              }
-            }
+            const buttonActiveStyle = isActive
+              ? 'text-[#9A6B10]'
+              : isLight ? 'text-gray-500 hover:text-gray-900' : 'text-gray-400 hover:text-white';
 
             return (
               <button
@@ -148,7 +126,7 @@ export default function BottomNav() {
                     handleNav(item.page);
                   }
                 }}
-                className={`relative flex min-h-12 flex-1 flex-col items-center justify-center gap-0.5 px-2 py-1 transition-all ${buttonActiveStyle}`}
+                className={`relative flex min-h-12 flex-1 flex-col items-center justify-center gap-0.5 px-2 py-1 transition-colors ${buttonActiveStyle}`}
               >
                 <item.Icon size={18} className="shrink-0" />
                 <span className="text-[10px] font-semibold">{item.label}</span>

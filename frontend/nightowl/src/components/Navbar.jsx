@@ -10,8 +10,10 @@ import CustomerNotificationPanel from '@/components/CustomerNotificationPanel';
 import { Bell, Clock, CreditCard, ChevronDown, MapPin, Menu, Phone, Search, ShoppingCart, User, X, Minus, Plus, Sun, Moon, Grid3X3, SlidersHorizontal, LogOut } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import React from 'react';
+import { useLocation } from 'react-router-dom';
 
 export default function Navbar() {
+  const { pathname } = useLocation();
   const { currentPage, setPage, setSelectedCategory, setSearchQuery, setOnlyDeals } = useAppStore();
   const products = useCatalogStore((s) => s.products);
   const pageBuilder = useCatalogStore((s) => s.pageBuilder);
@@ -28,7 +30,8 @@ export default function Navbar() {
   const headerPaymentNotice = headerSettings.paymentNotice || 'Cash or Card on Delivery';
   const headerSearchPlaceholder = headerSettings.searchPlaceholder || 'Search products...';
   const showTopBar = headerSettings.showTopBar !== false;
-  const isCompactPage = ['profile', 'order-tracking', 'cart', 'checkout'].includes(currentPage);
+  const isCompactPage = ['profile', 'order-tracking', 'cart', 'checkout', 'login'].includes(currentPage)
+    || ['/profile', '/order-tracking', '/cart', '/checkout', '/login'].includes(pathname);
   
   // Use auth user if available, otherwise use store user
   const user = authUser || storeUser;
@@ -207,7 +210,7 @@ export default function Navbar() {
       {showTopBar && !isCompactPage && (
         <div
           ref={announcementRef}
-          className={`fixed top-0 left-0 right-0 z-[1002] border-b border-white/20 bg-[#C9A84C] text-white transition-all duration-300 will-change-transform ${
+          className={`fixed top-0 left-0 right-0 z-[1002] border-b border-white/10 bg-[#302b24] text-white transition-all duration-300 will-change-transform ${
             scrolled ? '-translate-y-full' : 'translate-y-0'
           }`}
           style={{ top: 'var(--safe-area-top, 0px)' }}
@@ -215,20 +218,20 @@ export default function Navbar() {
           {/* Desktop */}
           <div className="hidden md:flex max-w-[1440px] mx-auto h-[38px] items-center justify-between px-6 lg:px-10 text-[12px] font-medium text-white">
             <div className="flex-1 flex items-center justify-start border-r border-white/20 h-full px-[22px]">
-              <a href={`tel:${headerPhone}`} className="flex shrink-0 items-center gap-2 whitespace-nowrap px-2 font-bold text-white [text-shadow:0_1px_3px_rgba(0,0,0,0.65)]">
-                <Phone size={12} className="stroke-[2.5] text-white" />
+              <a href={`tel:${headerPhone}`} className="flex shrink-0 items-center gap-2 whitespace-nowrap px-2 font-medium text-white">
+                <Phone size={12} className="text-[#d5b66d]" />
                 {headerPhone}
               </a>
             </div>
             <div className="flex-1 flex items-center justify-center border-r border-white/20 h-full px-[18px]">
               <span className="flex items-center gap-2 px-2 truncate">
-                <Clock size={12} className="stroke-[2.5] text-white" />
+                <Clock size={12} className="text-[#d5b66d]" />
                 {headerHours}
               </span>
             </div>
             <div className="flex-1 flex items-center justify-end h-full px-[18px]">
               <span className="flex items-center gap-2 px-2 truncate">
-                <CreditCard size={12} className="stroke-[2.5] text-white" />
+                <CreditCard size={12} className="text-[#d5b66d]" />
                 {headerPaymentNotice}
               </span>
             </div>
@@ -250,7 +253,7 @@ export default function Navbar() {
       <div 
         className={`fixed left-0 right-0 z-[1001] transition-all duration-300 will-change-transform flex items-center border-b ${
           isLight 
-            ? 'bg-white border-gray-200' 
+            ? 'bg-white border-gray-200'
             : 'bg-[#0A0A0A] border-[#1A1A1A]'
         }`}
         style={{ 
@@ -264,7 +267,7 @@ export default function Navbar() {
             onClick={() => { setPage('home'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
             className="shrink-0 flex items-center gap-2"
           >
-            <BrandLogo size="md" className="h-[38px] w-[38px] md:h-[48px] md:w-[48px] shadow-[0_0_14px_rgba(201,168,76,0.18)]" />
+            <BrandLogo size="md" className="h-[38px] w-[38px] md:h-[48px] md:w-[48px]" />
             <span className={`text-left text-xs font-extrabold leading-tight tracking-wide sm:text-sm ${isLight ? 'text-slate-900' : 'text-white'}`}>
               Jhyaap<br />Station
             </span>
@@ -279,7 +282,7 @@ export default function Navbar() {
           </div>
 
           {/* Search Input - Center */}
-          <div className={`${currentPage === 'profile' ? 'hidden md:flex' : 'flex'} min-w-0 flex-1 justify-center px-2`}>
+          <div className={`${['profile', 'login'].includes(currentPage) || pathname === '/login' ? 'hidden md:flex' : 'flex'} min-w-0 flex-1 justify-center px-2`}>
             <form onSubmit={handleSearch} className="relative w-full max-w-md">
               <Search className={`absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 ${isLight ? 'text-gray-400' : 'text-[#888888]'}`} />
               <input
@@ -287,7 +290,7 @@ export default function Navbar() {
                 value={searchValue}
                 onChange={(e) => setSearchValue(e.target.value)}
                 placeholder={headerSearchPlaceholder}
-                className={`w-full pl-10 pr-4 py-2 rounded-2xl border text-sm transition-all ${
+                className={`w-full pl-10 pr-4 py-2 rounded-lg border text-sm transition-colors ${
                   isLight 
                     ? 'bg-gray-50 border-gray-200 text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-[#C9A84C]/20 focus:border-[#C9A84C]'
                     : 'bg-white/5 border-white/10 text-white placeholder:text-[#888888] focus:outline-none focus:ring-2 focus:ring-[#C9A84C]/30 focus:border-[#C9A84C]'
@@ -498,9 +501,9 @@ export default function Navbar() {
 
       {/* 3. SECONDARY NAV */}
       {!isCompactPage && <div
-        className={`fixed left-0 right-0 z-[1000] border-t border-b shadow-[0_18px_40px_rgba(0,0,0,0.45)] transition-all duration-300 will-change-transform box-border overflow-visible md:block ${showMobileSecondary ? 'block' : 'hidden'} ${
+        className={`fixed left-0 right-0 z-[1000] border-t border-b transition-all duration-300 will-change-transform box-border overflow-visible md:block ${showMobileSecondary ? 'block' : 'hidden'} ${
           isLight 
-            ? 'bg-gray-50 border-gray-200 shadow-[0_18px_40px_rgba(0,0,0,0.1)]' 
+            ? 'bg-white border-gray-200'
             : 'bg-[#171717] border-t border-white/15 border-b border-white/10'
         }`}
         style={{ 
@@ -677,7 +680,7 @@ export default function Navbar() {
           {/* Drawer */}
           <div className={`fixed top-0 right-0 bottom-0 z-[1101] w-[75vw] max-w-[300px] border-l flex flex-col md:hidden shadow-2xl ${
             isLight 
-              ? 'bg-white border-gray-200' 
+              ? 'bg-white border-gray-200'
               : 'bg-[#0D0D0D] border-l border-white/10'
           }`}>
             {/* Header */}
