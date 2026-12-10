@@ -1,4 +1,5 @@
 import { BACKEND_API_URL } from './backendBaseUrl'
+import { authActions } from '../store/authStore'
 
 export async function riderRequest(path, options = {}) {
   const token = localStorage.getItem('jhyaap_rider_token')
@@ -12,6 +13,10 @@ export async function riderRequest(path, options = {}) {
   })
   const result = await response.json().catch(() => ({}))
   if (!response.ok) {
+    if (response.status === 401) {
+      await authActions.logout()
+      throw new Error('Your rider session has expired. Please sign in again.')
+    }
     throw new Error(result.detail || 'The request could not be completed.')
   }
   return result
