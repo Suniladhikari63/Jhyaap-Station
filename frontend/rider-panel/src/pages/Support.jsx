@@ -8,7 +8,7 @@ const faqs = [
   },
   {
     question: 'What is the correct order workflow?',
-    answer: 'Open the assignment and review the address and customer notes. Accept it, confirm the store handoff, then use the map and customer call action for delivery.',
+    answer: 'Review the address and customer notes, then wait for dispatch approval. Once accepted, collect the order from the store and confirm pickup at handoff. Use the map and customer call action for delivery, then report any cash or rider-QR payment when marking it delivered.',
   },
   {
     question: 'How should I record a COD payment?',
@@ -20,7 +20,7 @@ const faqs = [
   },
   {
     question: 'How do I go offline without losing account access?',
-    answer: 'Use the availability control. It pauses new dispatch availability without changing your active account status. You can sign in again while offline.',
+    answer: 'Riders cannot change dispatch availability from this panel. Contact your dispatch manager to pause new assignments; your account remains active and you can still sign in.',
   },
   {
     question: 'I cannot complete a delivery or the customer is unavailable. What now?',

@@ -1,7 +1,6 @@
 import { NavLink, useNavigate } from 'react-router-dom'
 import { authActions, useAuthStore } from '../store/authStore'
 import {
-  Bike,
   Bell,
   CircleHelp,
   LayoutDashboard,
@@ -16,7 +15,6 @@ import ThemeToggle from './ThemeToggle'
 
 const navigationGroups = [
   {
-    label: 'On the road',
     links: [
       { to: '/dashboard', label: 'Today', icon: LayoutDashboard, end: true },
       { to: '/orders', label: 'My deliveries', icon: Package },
@@ -36,7 +34,7 @@ const navigationGroups = [
 
 export default function Sidebar() {
   const navigate = useNavigate()
-  const { rider, isAvailable } = useAuthStore()
+  const { rider } = useAuthStore()
 
   const handleLogout = async () => {
     await authActions.logout()
@@ -46,11 +44,9 @@ export default function Sidebar() {
   return (
     <aside className="rider-sidebar fixed inset-y-0 left-0 z-40 hidden w-64 flex-col border-r lg:flex">
       <NavLink to="/dashboard" className="flex items-center gap-3 border-b px-5 py-5">
-        <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#C9A84C] text-[#11100f] shadow-lg shadow-[#C9A84C]/10">
-          <Bike className="h-5 w-5" />
-        </span>
+        <img src="/jhyaap-rider-logo.png" alt="" className="h-11 w-11 shrink-0 rounded-xl object-contain" />
         <span>
-          <span className="block text-base font-extrabold tracking-tight">Jhyaap Station</span>
+          <span className="block text-base font-extrabold tracking-tight">Jhyaap Rider</span>
           <span className="block text-[11px] font-semibold text-[#C9A84C]">Rider workspace</span>
         </span>
       </NavLink>
@@ -62,19 +58,20 @@ export default function Sidebar() {
           </span>
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-bold">{rider?.name || 'Rider account'}</p>
-            <p className="mt-0.5 flex items-center gap-1.5 text-[11px] text-gray-400">
-              <span className={`h-1.5 w-1.5 rounded-full ${isAvailable ? 'bg-emerald-400' : 'bg-gray-500'}`} />
-              {isAvailable ? 'Available for dispatch' : 'Offline'}
+            <p className="mt-0.5 truncate text-[11px] text-gray-400">
+              {rider?.phone_number || rider?.phone || 'Rider account'}
             </p>
           </div>
-          <AvailabilitySwitch className="!min-h-9 !px-2.5 !text-[11px]" />
+          <AvailabilitySwitch />
         </div>
       </div>
 
       <nav aria-label="Rider navigation" className="rider-scroll-area min-h-0 flex-1 space-y-6 overflow-y-auto px-3 py-5">
         {navigationGroups.map((group) => (
-          <section key={group.label}>
-            <h2 className="px-3 pb-2 text-[10px] font-bold uppercase tracking-[0.14em] text-gray-500">{group.label}</h2>
+          <section key={group.links[0].to}>
+            {group.label && (
+              <h2 className="px-3 pb-2 text-[10px] font-bold uppercase tracking-[0.14em] text-gray-500">{group.label}</h2>
+            )}
             <div className="space-y-1">
               {group.links.map(({ to, label, icon: Icon, end }) => (
                 <NavLink

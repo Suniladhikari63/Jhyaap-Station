@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, Banknote, CheckCircle2, Clock3, MapPin, Package, RefreshCw, Wallet, Heart } from 'lucide-react'
+import { ArrowRight, Banknote, Clock3, MapPin, Package, RefreshCw, Wallet } from 'lucide-react'
 import AvailabilitySwitch from '../components/AvailabilitySwitch'
 import OrderCard from '../components/OrderCard'
 import { getRiderCollectionDue, getRiderEarnings, getRiderOrders, getRiderTips } from '../lib/riderApi'
@@ -76,18 +76,22 @@ export default function Dashboard() {
   )
   const nextOrder = activeOrders[0] || waitingOrders[0]
   const dueToCollect = activeOrders.reduce((total, order) => total + getRiderCollectionDue(order), 0)
+  const todayLabel = useMemo(
+    () => new Intl.DateTimeFormat('en-NP', { weekday: 'short', month: 'short', day: 'numeric' }).format(new Date()),
+    [],
+  )
 
   return (
     <div className="rider-page pb-24 lg:pb-8">
       <div className="mx-auto max-w-6xl space-y-5">
         <header className="rider-card flex flex-wrap items-center justify-between gap-4 p-5 sm:p-6">
           <div className="min-w-0">
-            <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#C9A84C]">Rider operations</p>
-            <h1 className="mt-1 truncate text-2xl font-extrabold">
-              Namaste{rider?.name ? `, ${rider.name.split(' ')[0]}` : ''}
+            <p className="text-xs font-medium text-gray-500">{todayLabel}</p>
+            <h1 className="mt-1 truncate text-2xl font-bold">
+              Hi{rider?.name ? `, ${rider.name.split(' ')[0]}` : ''}
             </h1>
-            <p className="mt-1 text-sm text-gray-400">
-              {isAvailable ? 'Dispatch has marked you online for work.' : 'Dispatch has marked you offline. Existing assignments remain accessible.'}
+            <p className="mt-1 text-sm text-gray-500">
+              Your assigned deliveries and totals for today.
             </p>
           </div>
           <div className="flex items-center gap-3">
@@ -114,12 +118,16 @@ export default function Dashboard() {
           </div>
         )}
 
-        <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5" aria-label="Today's work summary">
-          <SummaryCard icon={Package} label="Assigned and waiting" value={waitingOrders.length} />
+        <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Today's work summary">
+          <SummaryCard icon={Package} label="Waiting for pickup" value={waitingOrders.length} />
           <SummaryCard icon={Clock3} label="Active deliveries" value={activeOrders.length} />
-          <SummaryCard icon={Wallet} label="Delivery earnings today" value={formatCurrency(calculateTotal(earnings))} />
-          <SummaryCard icon={Heart} label="Tips reported today" value={formatCurrency(tips)} />
-          <SummaryCard icon={Banknote} label="Due to collect" value={formatCurrency(dueToCollect)} note="From your active orders" />
+          <SummaryCard
+            icon={Wallet}
+            label="Delivery pay today"
+            value={formatCurrency(calculateTotal(earnings))}
+            note={`Tips: ${formatCurrency(tips)}`}
+          />
+          <SummaryCard icon={Banknote} label="Cash to collect" value={formatCurrency(dueToCollect)} />
         </section>
 
         {nextOrder && (
@@ -146,11 +154,11 @@ export default function Dashboard() {
           <div className="min-w-0">
             <div className="mb-3 flex items-end justify-between gap-3">
               <div>
-                <p className="text-xs font-bold uppercase tracking-[0.15em] text-[#C9A84C]">Dispatch queue</p>
-                <h2 className="mt-1 text-xl font-bold">Your assigned orders</h2>
+                <h2 className="text-xl font-bold">Deliveries</h2>
+                <p className="mt-1 text-sm text-gray-500">Orders assigned to you</p>
               </div>
-              <Link to="/orders" className="inline-flex min-h-11 items-center gap-1 rounded-xl px-3 text-sm font-semibold text-[#C9A84C] hover:bg-[#C9A84C]/10">
-                View all <ArrowRight className="h-4 w-4" />
+              <Link to="/orders" className="inline-flex min-h-11 items-center gap-1 rounded-xl px-3 text-sm font-semibold text-[#8A5A24] hover:bg-[#8A5A24]/10">
+                All deliveries <ArrowRight className="h-4 w-4" />
               </Link>
             </div>
 
@@ -163,10 +171,16 @@ export default function Dashboard() {
                 {[...activeOrders, ...waitingOrders].slice(0, 4).map((order) => <OrderCard key={order.id} order={order} />)}
               </div>
             ) : (
-              <div className="rider-card flex min-h-48 flex-col items-center justify-center p-6 text-center">
-                <CheckCircle2 className="mb-3 h-8 w-8 text-emerald-400" />
-                <p className="font-bold">You’re all caught up</p>
-                <p className="mt-1 max-w-sm text-sm text-gray-400">Orders assigned by the dispatch team will appear here. Your completed deliveries are in order history.</p>
+              <div className="rider-card flex items-start gap-4 p-5 sm:p-6">
+                <Package className="mt-0.5 h-5 w-5 shrink-0 text-gray-500" aria-hidden="true" />
+                <div>
+                  <p className="font-semibold">{isAvailable ? 'No deliveries assigned right now' : 'You’re offline'}</p>
+                  <p className="mt-1 max-w-xl text-sm text-gray-500">
+                    {isAvailable
+                      ? 'New assignments will appear here. Your completed deliveries are in order history.'
+                        : 'Contact your dispatch manager when you’re ready to receive delivery assignments.'}
+                  </p>
+                </div>
               </div>
             )}
           </div>
@@ -178,15 +192,13 @@ export default function Dashboard() {
 
 function SummaryCard({ icon: Icon, label, value, note }) {
   return (
-    <div className="rider-card flex min-h-32 flex-col justify-between p-4">
-      <div className="flex items-start justify-between gap-2">
-        <p className="text-xs font-medium text-gray-400">{label}</p>
-        <Icon className="h-4 w-4 shrink-0 text-[#C9A84C]" />
-      </div>
+    <div className="rider-card flex min-h-24 items-center justify-between gap-4 p-4">
       <div>
-        <p className="text-xl font-extrabold">{value}</p>
-        {note && <p className="mt-1 text-[11px] text-gray-500">{note}</p>}
+        <p className="text-xs font-medium text-gray-500">{label}</p>
+        <p className="mt-1 text-lg font-bold">{value}</p>
+        {note && <p className="mt-0.5 text-xs text-gray-500">{note}</p>}
       </div>
+      <Icon className="h-4 w-4 shrink-0 text-[#8A5A24]" aria-hidden="true" />
     </div>
   )
 }

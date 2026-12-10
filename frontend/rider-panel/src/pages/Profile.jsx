@@ -4,7 +4,7 @@ import AvailabilitySwitch from '../components/AvailabilitySwitch'
 import { useAuthStore } from '../store/authStore'
 
 export default function Profile() {
-  const { rider, isAvailable } = useAuthStore()
+  const { rider } = useAuthStore()
   if (!rider) return <div className="rider-page text-sm text-gray-400">Sign in to view your rider profile.</div>
 
   const details = [
@@ -34,10 +34,6 @@ export default function Profile() {
           <div className="min-w-0 flex-1">
             <h2 className="truncate text-xl font-extrabold">{rider.name || 'Rider'}</h2>
             <p className="mt-1 text-sm text-gray-400">{rider.vehicle_type || 'Vehicle not set'}{rider.vehicle_number ? ` · ${rider.vehicle_number}` : ''}</p>
-          </div>
-          <div className={`inline-flex items-center gap-2 rounded-full border px-3 py-2 text-xs font-bold ${isAvailable ? 'border-emerald-400/30 bg-emerald-400/10 text-emerald-200' : 'border-gray-400/20 bg-white/5 text-gray-300'}`}>
-            <span className={`h-2 w-2 rounded-full ${isAvailable ? 'bg-emerald-400' : 'bg-gray-500'}`} />
-            {isAvailable ? 'Online for dispatch' : 'Offline'}
           </div>
         </section>
 

@@ -1,23 +1,22 @@
 import { useAuthStore } from '../store/authStore'
 
-export default function AvailabilitySwitch({ className = '' }) {
+export default function AvailabilitySwitch() {
   const isAvailable = useAuthStore((state) => state.isAvailable)
+  const status = isAvailable ? 'Online for dispatch' : 'Offline'
 
   return (
     <span
-      className={`inline-flex min-h-[32px] shrink-0 items-center gap-1.5 rounded-full border bg-white px-3 py-1.5 text-xs font-semibold shadow-sm ${className} ${
-        isAvailable
-          ? 'border-emerald-500/60 text-emerald-600'
-          : 'border-gray-300 text-gray-400'
-      }`}
-      aria-label={`Dispatch availability: ${isAvailable ? 'online' : 'offline'}`}
-      title="Dispatch availability is set by an administrator"
+      className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full"
+      role="status"
+      aria-label={`Dispatch availability: ${status.toLowerCase()}`}
+      title={status}
     >
       <span
-        className={`h-2 w-2 rounded-full ${isAvailable ? 'bg-emerald-500' : 'bg-gray-400'}`}
+        className={`h-2.5 w-2.5 rounded-full ring-4 ${
+          isAvailable ? 'bg-emerald-500 ring-emerald-500/15' : 'bg-gray-400 ring-gray-400/15'
+        }`}
         aria-hidden="true"
       />
-      {isAvailable ? 'Available' : 'Unavailable'}
     </span>
   )
 }

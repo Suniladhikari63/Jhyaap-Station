@@ -1,7 +1,14 @@
 ﻿import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Clock, Eye, EyeOff, MapPin, ShieldCheck } from 'lucide-react'
+import { Clock, Eye, EyeOff, MapPin } from 'lucide-react'
 import { authActions } from '../store/authStore'
+
+function normalizeRiderPhone(value) {
+  let digits = value.replace(/\D/g, '')
+  if (digits.startsWith('977')) digits = digits.slice(3)
+  if (digits.startsWith('0')) digits = digits.slice(1)
+  return digits.length === 10 ? `+977${digits}` : ''
+}
 
 export default function Login() {
   const [phone, setPhone] = useState('')
@@ -17,7 +24,7 @@ export default function Login() {
     setError('')
     setLoading(true)
     try {
-      await authActions.login(phone, password)
+      await authActions.login(normalizeRiderPhone(phone), password)
       navigate('/dashboard')
     } catch (err) {
       setError(err.message || 'Login failed. Please check your phone number and password.')
@@ -26,63 +33,25 @@ export default function Login() {
     }
   }
 
-  const canSubmit = /^\+977\d{10}$/.test(phone) && password.length > 0 && !loading
+  const canSubmit = Boolean(normalizeRiderPhone(phone)) && password.length > 0 && !loading
 
   return (
-    <main className="min-h-screen bg-[var(--jhyaap-bg)] px-4 py-6 text-[var(--jhyaap-text)] sm:px-6 sm:py-10">
-      <div className="mx-auto grid min-h-[38rem] w-full max-w-6xl overflow-hidden rounded-[1.75rem] border border-[var(--jhyaap-border)] bg-[var(--jhyaap-surface)] shadow-[0_24px_72px_rgba(15,23,42,0.14)] lg:grid-cols-[1.05fr_0.95fr]">
-        <section className="flex flex-col justify-between gap-12 border-b border-white/10 bg-[#15130F] p-6 text-[#F7F1E8] sm:p-10 lg:border-b-0 lg:border-r lg:p-12">
-          <header className="flex items-center gap-3">
-            <span className="flex h-11 w-11 items-center justify-center rounded-xl border border-[#C9A84C]/30 bg-[#C9A84C]/10 text-[#C9A84C]">
-              <MapPin className="h-5 w-5" aria-hidden="true" />
-            </span>
-            <span>
-              <span className="block text-sm font-bold tracking-wide">Jhyaap Station</span>
-              <span className="mt-0.5 block text-[11px] font-semibold uppercase tracking-[0.16em] text-stone-400">
-                Rider operations
-              </span>
-            </span>
-          </header>
+    <main className="min-h-screen bg-[#F7F7F5] px-4 py-6 text-slate-900 sm:px-6 sm:py-8">
+      <div className="mx-auto flex min-h-[calc(100vh-3rem)] w-full max-w-5xl flex-col">
+        <header className="flex items-center gap-3">
+          <img src="/jhyaap-rider-logo.png" alt="" className="h-10 w-10 rounded-xl object-contain" />
+          <span>
+            <span className="block text-sm font-bold tracking-tight">Jhyaap Rider</span>
+            <span className="mt-0.5 block text-xs text-slate-500">Delivery partner sign-in</span>
+          </span>
+        </header>
 
-          <div className="max-w-lg">
-            <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#C9A84C]">Delivery team</p>
-            <h1 className="mt-4 text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">
-              Your shift, in one place.
-            </h1>
-            <p className="mt-4 max-w-md text-sm leading-6 text-stone-300">
-              Sign in to review assigned deliveries, update order status, and access customer contact details.
-            </p>
-
-            <dl className="mt-8 grid gap-3 sm:grid-cols-2">
-              <div className="rounded-xl border border-white/10 bg-white/[0.04] p-4">
-                <dt className="flex items-center gap-2 text-xs font-medium text-stone-400">
-                  <MapPin className="h-4 w-4 text-[#C9A84C]" aria-hidden="true" />
-                  Service area
-                </dt>
-                <dd className="mt-2 text-sm font-semibold text-stone-100">Kathmandu Valley</dd>
-              </div>
-              <div className="rounded-xl border border-white/10 bg-white/[0.04] p-4">
-                <dt className="flex items-center gap-2 text-xs font-medium text-stone-400">
-                  <Clock className="h-4 w-4 text-[#C9A84C]" aria-hidden="true" />
-                  Delivery window
-                </dt>
-                <dd className="mt-2 text-sm font-semibold text-stone-100">10:00 PM - 4:00 AM NST</dd>
-              </div>
-            </dl>
-          </div>
-
-          <p className="flex items-center gap-2 text-xs text-stone-400">
-            <ShieldCheck className="h-4 w-4 text-[#C9A84C]" aria-hidden="true" />
-            Registered riders only.
-          </p>
-        </section>
-
-        <section className="flex items-center justify-center p-6 sm:p-10 lg:p-12">
-          <div className="w-full max-w-sm">
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--brand-primary)]">Rider account</p>
-            <h2 className="mt-3 text-2xl font-bold tracking-tight sm:text-3xl">Rider login</h2>
-            <p className="mt-2 text-sm leading-6 text-[var(--jhyaap-muted)]">
-              Use the phone number and password issued by your administrator.
+        <div className="flex flex-1 items-center justify-center py-10">
+          <section className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-[0_12px_36px_rgba(15,23,42,0.06)] sm:p-9">
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#8A5A24]">Rider account</p>
+            <h1 className="mt-3 text-2xl font-semibold tracking-tight sm:text-[1.75rem]">Sign in</h1>
+            <p className="mt-2 text-sm leading-6 text-slate-600">
+              Use the phone number and password issued by your manager.
             </p>
 
             {error && (
@@ -99,25 +68,11 @@ export default function Login() {
                   type="tel"
                   autoComplete="tel"
                   inputMode="numeric"
-                  maxLength={14}
-                  placeholder="+977 98XXXXXXXX"
+                  maxLength={20}
+                  placeholder="98XXXXXXXX or +977 98XXXXXXXX"
                   value={phone}
                   onChange={(e) => {
-                    const trimmed = e.target.value.replace(/\s+/g, '')
-                    if (!trimmed.startsWith('+977')) {
-                      setPhone('+977')
-                      return
-                    }
-                    const digits = trimmed.slice(4).replace(/\D/g, '').slice(0, 10)
-                    setPhone(`+977${digits}`)
-                  }}
-                  pattern="^\+977\d{10}$"
-                  title="Enter +977 followed by exactly 10 digits"
-                  onKeyDown={(e) => {
-                    const isDigit = /\d/.test(e.key)
-                    if (!isDigit) return
-                    const digits = phone.replace(/^\+977/, '')
-                    if (digits.length >= 10) e.preventDefault()
+                    setPhone(e.target.value.replace(/[^\d+\s()-]/g, ''))
                   }}
                   required
                   className="rider-input"
@@ -156,20 +111,30 @@ export default function Login() {
               <button
                 type="submit"
                 disabled={!canSubmit}
-                className="rider-btn rider-btn-primary w-full rounded-xl disabled:opacity-75"
+                className="rider-btn rider-btn-primary w-full rounded-xl bg-[#8A5A24] text-white hover:bg-[#70471C] disabled:opacity-60"
               >
-                {loading ? 'Logging in...' : 'Login'}
+                {loading ? 'Signing in...' : 'Sign in'}
               </button>
             </form>
 
-            <footer className="mt-8 border-t border-[var(--jhyaap-border)] pt-5">
-              <p className="text-sm font-medium">Admin-managed access</p>
-              <p className="mt-1 text-xs leading-5 text-[var(--jhyaap-muted)]">
-                Rider accounts are registered by the store administrator. Contact them if your credentials need updating.
+            <footer className="mt-7 border-t border-slate-200 pt-4">
+              <p className="text-xs leading-5 text-slate-500">
+                Need access or a password reset? Ask your store manager.
               </p>
             </footer>
-          </div>
-        </section>
+          </section>
+        </div>
+
+        <footer className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 pb-2 text-xs text-slate-500">
+          <span className="inline-flex items-center gap-1.5">
+            <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
+            Kathmandu Valley
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+            Delivery hours: 10:00 PM - 4:00 AM NST
+          </span>
+        </footer>
       </div>
     </main>
   )

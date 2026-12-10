@@ -33,8 +33,8 @@ export default function Settings() {
           <div className="flex min-h-16 items-center gap-3 p-4">
             <ShieldCheck className="h-5 w-5 text-[#C9A84C]" />
             <div className="min-w-0 flex-1">
-              <p className="text-sm font-bold">Delivery availability</p>
-              <p className="mt-0.5 text-xs text-gray-400">This changes whether dispatch sees you as available. It does not deactivate your account.</p>
+              <p className="text-sm font-bold">Dispatch availability</p>
+              <p className="mt-0.5 text-xs text-gray-400">Your online status is managed by dispatch. Contact your manager if it needs to change.</p>
             </div>
             <AvailabilitySwitch />
           </div>
