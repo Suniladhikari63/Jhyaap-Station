@@ -8,6 +8,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import List, Dict, Any, Optional
 from app.core.config import settings
+from app.services.cache import delete, delete_pattern, get_json, set_json
 
 DB_DIR = Path("data")
 DB_PATH = DB_DIR / "jhyaap.db"
@@ -1300,6 +1301,11 @@ def normalize_product_dict(p: dict) -> dict:
 
 # Database Operations API Helpers
 def fetch_all_products(category: Optional[str] = None, query: Optional[str] = None) -> List[Dict[str, Any]]:
+    cache_key = f"products:list:{category or 'all'}:{query or 'all'}"
+    cached = get_json(cache_key)
+    if isinstance(cached, list):
+        return cached
+
     # Try Supabase client first (avoids PostgreSQL timeout issues)
     try:
         from app.db.supabase_client import get_supabase_client
@@ -1330,6 +1336,7 @@ def fetch_all_products(category: Optional[str] = None, query: Optional[str] = No
                 break
             offset += page_size
         print(f"Fetched {len(products)} products from Supabase")
+        set_json(cache_key, products)
         return products
     except Exception as e:
         print(f"Supabase fetch failed: {e}, using local database")
@@ -1364,6 +1371,7 @@ def fetch_all_products(category: Optional[str] = None, query: Optional[str] = No
                 p["tags"] = []
             products.append(p)
             
+        set_json(cache_key, products)
         return products
     except Exception as e:
         print(f"Database read error: {e}")
@@ -1375,6 +1383,11 @@ def fetch_all_products(category: Optional[str] = None, query: Optional[str] = No
     return []
 
 def fetch_product_by_id(product_id: str) -> Optional[Dict[str, Any]]:
+    cache_key = f"products:item:{product_id}"
+    cached = get_json(cache_key)
+    if isinstance(cached, dict):
+        return cached
+
     # Try Supabase client first
     try:
         from app.db.supabase_client import get_supabase_client
@@ -1388,6 +1401,7 @@ def fetch_product_by_id(product_id: str) -> Optional[Dict[str, Any]]:
             except Exception:
                 p["tags"] = []
             print(f"Fetched product {product_id} from Supabase")
+            set_json(cache_key, p)
             return p
     except Exception as e:
         print(f"Supabase fetch by ID failed: {e}, using local database")
@@ -1413,6 +1427,7 @@ def fetch_product_by_id(product_id: str) -> Optional[Dict[str, Any]]:
         except Exception:
             p["tags"] = []
             
+        set_json(cache_key, p)
         return p
     except Exception as e:
         print(f"Database get ID error: {e}")
@@ -1460,6 +1475,7 @@ def save_product(p: Dict[str, Any]) -> Dict[str, Any]:
             result = supabase.table('products').insert(mapped).execute()
             print(f"Created product {mapped['id']} in Supabase")
             
+        invalidate_product_cache(p["id"])
         return p
     except Exception as e:
         print(f"Supabase save failed: {e}, using local database")
@@ -1527,6 +1543,7 @@ def save_product(p: Dict[str, Any]) -> Dict[str, Any]:
                 mapped["description"], mapped["tags"]
             ))
         conn.commit()
+        invalidate_product_cache(p["id"])
         return p
     except Exception as e:
         print(f"Database save product error: {e}")
@@ -1548,6 +1565,8 @@ def remove_product(product_id: str) -> bool:
         cursor.execute(sql, (product_id,))
         affected = cursor.rowcount
         conn.commit()
+        if affected > 0:
+            invalidate_product_cache(product_id)
         return affected > 0
     except Exception as e:
         print(f"Database remove product error: {e}")
@@ -1556,6 +1575,11 @@ def remove_product(product_id: str) -> bool:
     finally:
         cursor.close()
         conn.close()
+
+
+def invalidate_product_cache(product_id: str) -> None:
+    delete(f"products:item:{product_id}")
+    delete_pattern("products:list:*")
 
 # Rider Credentials Operations
 def fetch_rider_by_phone(phone_number: str) -> Optional[Dict[str, Any]]:
